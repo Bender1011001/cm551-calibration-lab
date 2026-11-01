@@ -1,0 +1,441 @@
+{
+  "format": "cm551.public.static_anchor_manifest",
+  "version": 1,
+  "image_sha256": "2355cbb2dd6755c002ed26be03ee0d29abc705e9bb2f0c48cb2537af805488fe",
+  "image_bytes": 262144,
+  "copy": {
+    "rom_start": 249430,
+    "ram_start": 8415294,
+    "byte_length": 12208
+  },
+  "maps": [
+    {
+      "name": "4DTA00ZA",
+      "itn": "1041",
+      "rom_address": 258790,
+      "ram_address": 8424654,
+      "byte_length": 396,
+      "rows": 11,
+      "columns": 18,
+      "element_bytes": 2,
+      "byte_order": "big",
+      "sha256": "ddb556447101c2bdaaa395a904657e7b1ef0d470eb07f927badf7867f3e2fc14",
+      "axes": {
+        "X": {
+          "itn": "1040",
+          "rom_address": 258728,
+          "byte_length": 38,
+          "count": 18,
+          "sha256": "2bf784069b550551f15554da7d1bf54e8d72ff6fa1ad62ae9935efabc0bb2068"
+        },
+        "Y": {
+          "itn": "103F",
+          "rom_address": 258766,
+          "byte_length": 24,
+          "count": 11,
+          "sha256": "8c99e8912a00590dfdd871a64d30996138d5ab1c460bb3cca68931d8e7d7b825"
+        }
+      }
+    },
+    {
+      "name": "4DTA01ZA",
+      "itn": "103E",
+      "rom_address": 258332,
+      "ram_address": 8424196,
+      "byte_length": 396,
+      "rows": 11,
+      "columns": 18,
+      "element_bytes": 2,
+      "byte_order": "big",
+      "sha256": "7cd95e2379acf9c710f4288ca64ec1cce62b32ce9b2d901f6d330bb38b46c5c4",
+      "axes": {
+        "X": {
+          "itn": "103D",
+          "rom_address": 258270,
+          "byte_length": 38,
+          "count": 18,
+          "sha256": "2bf784069b550551f15554da7d1bf54e8d72ff6fa1ad62ae9935efabc0bb2068"
+        },
+        "Y": {
+          "itn": "103C",
+          "rom_address": 258308,
+          "byte_length": 24,
+          "count": 11,
+          "sha256": "cc14a295a05c7d38fd92543a7c6812a88985ae35e24c7ce73ee414aecfd18238"
+        }
+      }
+    },
+    {
+      "name": "5DFL00ZA",
+      "itn": "1059",
+      "rom_address": 258126,
+      "ram_address": 8423990,
+      "byte_length": 144,
+      "rows": 4,
+      "columns": 18,
+      "element_bytes": 2,
+      "byte_order": "big",
+      "sha256": "97f9f52b860e2fab0944b8b006b779f18e16a88b7668ab2df9acfb7841166936",
+      "axes": {
+        "X": {
+          "itn": "1058",
+          "rom_address": 258078,
+          "byte_length": 38,
+          "count": 18,
+          "sha256": "be6eb10273d7de1d3b1f851d75cb31e0d50d81e7aadd2aa09071d52c10893f1d"
+        },
+        "Y": {
+          "itn": "1057",
+          "rom_address": 258116,
+          "byte_length": 10,
+          "count": 4,
+          "sha256": "87de7dd26ec437264b03239f73af5d93af5c5b023a7f25ff9b18c7252dd76dd2"
+        }
+      }
+    },
+    {
+      "name": "5DFL01ZA",
+      "itn": "1056",
+      "rom_address": 257934,
+      "ram_address": 8423798,
+      "byte_length": 144,
+      "rows": 4,
+      "columns": 18,
+      "element_bytes": 2,
+      "byte_order": "big",
+      "sha256": "eb755d1a165892babbf6fa441ad737668fbf9bcfbf32ed5c9ba1c85093af583e",
+      "axes": {
+        "X": {
+          "itn": "1055",
+          "rom_address": 257886,
+          "byte_length": 38,
+          "count": 18,
+          "sha256": "be6eb10273d7de1d3b1f851d75cb31e0d50d81e7aadd2aa09071d52c10893f1d"
+        },
+        "Y": {
+          "itn": "1054",
+          "rom_address": 257924,
+          "byte_length": 10,
+          "count": 4,
+          "sha256": "87de7dd26ec437264b03239f73af5d93af5c5b023a7f25ff9b18c7252dd76dd2"
+        }
+      }
+    },
+    {
+      "name": "AFFLLMZA",
+      "itn": "104F",
+      "rom_address": 252532,
+      "ram_address": 8418396,
+      "byte_length": 588,
+      "rows": 14,
+      "columns": 21,
+      "element_bytes": 2,
+      "byte_order": "big",
+      "sha256": "115ad4bd5abc78dd6d90266241a3395ec7750f2ff94557aba04f30ba36a06cf3",
+      "axes": {
+        "Y": {
+          "itn": "104D",
+          "rom_address": 252458,
+          "byte_length": 30,
+          "count": 14,
+          "sha256": "3fe943b7ba8ae853db0bedac4a7da0d5387c3959138a36e58059b358e5e10d64"
+        },
+        "X": {
+          "itn": "104E",
+          "rom_address": 252488,
+          "byte_length": 44,
+          "count": 21,
+          "sha256": "307ad55817a46ddbf43e70ddfb715745061fe0e5436c50c36a5d7d14f0c6f3ac"
+        }
+      }
+    },
+    {
+      "name": "ATFLLMZA",
+      "itn": "10A3",
+      "rom_address": 253200,
+      "ram_address": 8419064,
+      "byte_length": 144,
+      "rows": 4,
+      "columns": 18,
+      "element_bytes": 2,
+      "byte_order": "big",
+      "sha256": "57ed9289884af26d67249e734ff81c8f05c13d21785175c08134288ce54b8943",
+      "axes": {
+        "X": {
+          "itn": "10A1",
+          "rom_address": 253152,
+          "byte_length": 38,
+          "count": 18,
+          "sha256": "b48d43a72610c85f25f2b9c7b7ce0e75c3c3701c6059338c73b4c95d29164da2"
+        },
+        "Y": {
+          "itn": "10A2",
+          "rom_address": 253190,
+          "byte_length": 10,
+          "count": 4,
+          "sha256": "6ce9494360a50826b58f43f4cc9b1a365603ae9ca7fe64ef296ad436957e0bd0"
+        }
+      }
+    },
+    {
+      "name": "BSTATBZA",
+      "itn": "8191",
+      "rom_address": 253850,
+      "ram_address": 8419714,
+      "byte_length": 72,
+      "rows": 6,
+      "columns": 6,
+      "element_bytes": 2,
+      "byte_order": "big",
+      "sha256": "f8f84069b0d0a6d3a3c7b2e49bd1f8cba5f63d24551f3f2a9aee1f6b642cf6b0",
+      "axes": {
+        "X": {
+          "itn": "818F",
+          "rom_address": 253822,
+          "byte_length": 14,
+          "count": 6,
+          "sha256": "b706eff6f2aa159bed3e9861fecc3dbfb59be37c1dc96e290039c3645222d17c"
+        },
+        "Y": {
+          "itn": "8190",
+          "rom_address": 253836,
+          "byte_length": 14,
+          "count": 6,
+          "sha256": "3cc79952b066e0f74d4bb64585f717419e57b1e6b80b85f765010ef69c463905"
+        }
+      }
+    },
+    {
+      "name": "CBDCAT",
+      "itn": "803F",
+      "rom_address": 255696,
+      "ram_address": 8421560,
+      "byte_length": 8,
+      "rows": 2,
+      "columns": 2,
+      "element_bytes": 2,
+      "byte_order": "big",
+      "sha256": "4dba6755d92dc6c5c3c4a9aa465ff8c8dba15b940902b17de7a5c6edb6621061",
+      "axes": {
+        "X": {
+          "itn": "803D",
+          "rom_address": 255684,
+          "byte_length": 6,
+          "count": 2,
+          "sha256": "ebd6dad571a2974adb92332667c1e3b7870ef6a14fd2d6959c7c19528f8d6b22"
+        },
+        "Y": {
+          "itn": "803E",
+          "rom_address": 255690,
+          "byte_length": 6,
+          "count": 2,
+          "sha256": "3e8f40569f079664860b6a7de9aadc8cc8b740bc7c771181817cd3b704fe5846"
+        }
+      }
+    },
+    {
+      "name": "CBDSCT",
+      "itn": "8042",
+      "rom_address": 255716,
+      "ram_address": 8421580,
+      "byte_length": 8,
+      "rows": 2,
+      "columns": 2,
+      "element_bytes": 2,
+      "byte_order": "big",
+      "sha256": "a9e71d5d35e0578843cc1dbf1fe56a77247e6cf82216c5df72edd36c24a59741",
+      "axes": {
+        "X": {
+          "itn": "8040",
+          "rom_address": 255704,
+          "byte_length": 6,
+          "count": 2,
+          "sha256": "0c8021505b69c1949ab927f1a0c5bf1557ec710eaae91c9d620ce3b3cb2b1348"
+        },
+        "Y": {
+          "itn": "8041",
+          "rom_address": 255710,
+          "byte_length": 6,
+          "count": 2,
+          "sha256": "cada59f1ff7fe5f6afc7c30947360de7d479baedb9c0d189f213aa9431acd396"
+        }
+      }
+    },
+    {
+      "name": "CPCS02YA",
+      "itn": "11D2",
+      "rom_address": 256438,
+      "ram_address": 8422302,
+      "byte_length": 78,
+      "rows": 3,
+      "columns": 13,
+      "element_bytes": 2,
+      "byte_order": "big",
+      "sha256": "66bb8fd2d52491bcb5c3e56176afb1a8f16ffb3ffacd35e8b6d6c8deb9b0eea5",
+      "axes": {
+        "X": {
+          "itn": "11D0",
+          "rom_address": 256402,
+          "byte_length": 28,
+          "count": 13,
+          "sha256": "2d7830e1a2bde1bf77b0b848538245f4d78f98df3d06bffd44c7b42580dfaecc"
+        },
+        "Y": {
+          "itn": "11D1",
+          "rom_address": 256430,
+          "byte_length": 8,
+          "count": 3,
+          "sha256": "6a1fd6a1a6d2e72f931fceb9d0672be06ef247099177e7e9f5a5d22385443b56"
+        }
+      }
+    },
+    {
+      "name": "CPDSZA",
+      "itn": "108A",
+      "rom_address": 256616,
+      "ram_address": 8422480,
+      "byte_length": 182,
+      "rows": 7,
+      "columns": 13,
+      "element_bytes": 2,
+      "byte_order": "big",
+      "sha256": "a684152896a20a5b850ad173e60eca85ca6ade9a48c898dc17ecc742cd9e1ccd",
+      "axes": {
+        "X": {
+          "itn": "1088",
+          "rom_address": 256572,
+          "byte_length": 28,
+          "count": 13,
+          "sha256": "d011429a09a0cb4aeb290ccc897d8e90b64fccf461699b896f6929b0f94f7cc6"
+        },
+        "Y": {
+          "itn": "1089",
+          "rom_address": 256600,
+          "byte_length": 16,
+          "count": 7,
+          "sha256": "8ea8228320f65d7a6c0e82e86f97647b950d2fd6e1896954d4e8984408982220"
+        }
+      }
+    },
+    {
+      "name": "FLCDICZA",
+      "itn": "81F0",
+      "rom_address": 260582,
+      "ram_address": 8426446,
+      "byte_length": 90,
+      "rows": 5,
+      "columns": 9,
+      "element_bytes": 2,
+      "byte_order": "big",
+      "sha256": "a199c1b0ec482ed0c58ca29d0eafc9df461090e381a4ad150168bac5165fcd9b",
+      "axes": {
+        "X": {
+          "itn": "81EE",
+          "rom_address": 260550,
+          "byte_length": 20,
+          "count": 9,
+          "sha256": "7aa763d4dee4eb31ccfe077b6bfe77e604ab02ebe21fd0c4e05f4d11d1af36ba"
+        },
+        "Y": {
+          "itn": "81EF",
+          "rom_address": 260570,
+          "byte_length": 12,
+          "count": 5,
+          "sha256": "0fcd59bbb07ea6c4595d961d6e8563cfcbb9efc9ba62407e3a1f9072f59a74dd"
+        }
+      }
+    },
+    {
+      "name": "FLFLTBZA",
+      "itn": "8014",
+      "rom_address": 254246,
+      "ram_address": 8420110,
+      "byte_length": 450,
+      "rows": 15,
+      "columns": 15,
+      "element_bytes": 2,
+      "byte_order": "big",
+      "sha256": "625531ffb5087350932c06ed140483efb8a9c2a058e9cd879522c862f550d583",
+      "axes": {
+        "X": {
+          "itn": "8012",
+          "rom_address": 254182,
+          "byte_length": 32,
+          "count": 15,
+          "sha256": "20778205545a1c903aa7589e25ebdfd841a6ef8d74c25b4b0a2aa6414b2cd6c9"
+        },
+        "Y": {
+          "itn": "8013",
+          "rom_address": 254214,
+          "byte_length": 32,
+          "count": 15,
+          "sha256": "bd80da17bdfc428280871125df6c82f372187c143588ea526fc339351f362e1d"
+        }
+      }
+    },
+    {
+      "name": "FLTATBZA",
+      "itn": "8017",
+      "rom_address": 254748,
+      "ram_address": 8420612,
+      "byte_length": 288,
+      "rows": 12,
+      "columns": 12,
+      "element_bytes": 2,
+      "byte_order": "big",
+      "sha256": "6b57f415163e5427eb950108944585d0ed9b18d7834e3ba1c91e78c57efb1574",
+      "axes": {
+        "X": {
+          "itn": "8015",
+          "rom_address": 254696,
+          "byte_length": 26,
+          "count": 12,
+          "sha256": "e691dd26e08938d42f70ca767c4a90be6f01f046373e4f0ee0b7719002a6cd49"
+        },
+        "Y": {
+          "itn": "8016",
+          "rom_address": 254722,
+          "byte_length": 26,
+          "count": 12,
+          "sha256": "0430a0a8ac0e6302493d88f239b064a68da6b1f0c40555ef4ae0ed3b59002b71"
+        }
+      }
+    },
+    {
+      "name": "IHPHTMZA",
+      "itn": "81B2",
+      "rom_address": 253688,
+      "ram_address": 8419552,
+      "byte_length": 56,
+      "rows": 4,
+      "columns": 7,
+      "element_bytes": 2,
+      "byte_order": "big",
+      "sha256": "b48d86e53e130a8c87f2373d9b87a929d2a0a7d424d623c6708e92bbb66d7fca",
+      "axes": {
+        "X": {
+          "itn": "81B0",
+          "rom_address": 253662,
+          "byte_length": 16,
+          "count": 7,
+          "sha256": "b9245df5cf137124aaa06bdda19b41c81fb85762c1d04e3965c67e84000ae61f"
+        },
+        "Y": {
+          "itn": "81B1",
+          "rom_address": 253678,
+          "byte_length": 10,
+          "count": 4,
+          "sha256": "4e727f7faf0ca2a0c116f7d0d45885f0be12cdf663a2744f031eecd7a5e2d58a"
+        }
+      }
+    }
+  ],
+  "source_document_sha256": {
+    "flash_map_definitions.json": "f78453e5e6ca8e70d365a71bffded80e626911ddaf2f92d2c325733542ccaec6",
+    "PUMP_CONTROL_REVIEW.md": "b689c35c5ded070dcd0d1cc8586c1331278533845a85233a54862dbe2f2ac061",
+    "PUMP_SCALING.md": "9e74cb4b3bbee5075fbb0a678fa0399348693cfc752d6842353b980870d08a87",
+    "decoding_certainty/factory_fuel_command_bridge/REPORT.md": "c26f831a299d20503cc197a9df91f62672bf26e4f374c6fbbaa0b83e20955f22",
+    "factory_adc_to_pump_20261101/REPORT.md": "ed5499576b908db51ccb4326df6481a38c4d5bd6821f67f8ef4b8c3bcedcce2b"
+  },
+  "scope": "Address/geometry/digest facts; no calibration values or firmware bytes. Static checks do not reproduce local runtime experiments."
+}

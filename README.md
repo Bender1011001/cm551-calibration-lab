@@ -39,13 +39,15 @@ This repository is the curated public engineering portfolio for that work. It co
 
 The counts above describe particular experiments. They are not a percentage of firmware decoded or a count of safely editable engine settings. [Read the validation boundaries →](docs/VALIDATION.md)
 
-## Engineering highlights
+## Method
 
-- **Follow the value, not just the label.** Trace a calibration consumer through arithmetic, arbitration and the outgoing command before assigning edit semantics.
-- **Bind conclusions to exact inputs.** Track source hashes, byte spans, supplied state and execution limits rather than assuming neighboring firmware versions share addresses.
-- **Test failures that change the decision.** A wrong final readback byte must prevent completion; an acknowledgment must not imply durable storage.
-- **Preserve controller identity.** Compare full NV observations across stages and reject unexplained differences instead of silently adopting a new baseline.
-- **Keep asynchronous operations correlated.** Child stages receive unique parent action numbers so delayed submission callbacks cannot satisfy later operations.
+- Trace calibration consumers through arithmetic, arbitration and the outgoing command before assigning edit semantics.
+- Track source hashes, byte spans, supplied state and execution limits. Neighboring firmware versions can use different addresses.
+- Require complete readback. An acknowledgment does not establish durable storage.
+- Compare full NV observations across stages and reject unexplained identity changes.
+- Assign unique parent action numbers so delayed callbacks cannot satisfy a later operation.
+
+The [factory control-path diagram and address tables](docs/ARCHITECTURE.md#factory-control-path) show the specific functions and map locations behind these statements. A [firmware-anchor checker](tools/verify_factory_anchors.py) verifies the published map extents and hashes against a separately supplied original image.
 
 ## Run the public examples
 
@@ -100,16 +102,24 @@ This project provides a single entry point to related work without rewriting the
 
 The linked repositories have their own scope, licensing and maturity. Their older claims do not automatically describe this project's current state.
 
-## About the builder
+## Repository history
 
-Built by **Andrew / [Bender1011001](https://github.com/Bender1011001)**, a self-directed builder working across mechanical, electrical and software systems. This portfolio emphasizes work that can be explained, inspected and reproduced: interpreting an unfamiliar system, constructing testable models, finding failure modes, and turning research into tools.
+This repository was created on 2026-11-01 as a curated entry point. It is not the original development history. The older repositories retain their commits:
 
-Relevant areas include embedded validation, test automation, diagnostic tooling, systems integration and reverse engineering. See the case study for specific examples rather than an inferred credential or job title.
+- [VP44 Tune history](https://github.com/Bender1011001/vp44tune/commits/master/) includes editor and documentation work predating this repository.
+- [Quadzilla research history](https://github.com/Bender1011001/quadzilla-adrenaline-reversed/commits/master/) contains the protocol and firmware investigations.
+- [Earlier CM551 notes](https://github.com/Bender1011001/dodge-24v-vp44-tuning/commits/master/) preserve the earlier comparison work and its limitations.
+
+Public CI covers the shipped tools and synthetic tests. The detailed local emulation counts remain documented local results, not independently reproduced results of this checkout. The new anchor checker makes the static layout claims inspectable with a user-owned image; it does not reproduce all local runtime experiments.
+
+## Author
+
+**Andrew / [Bender1011001](https://github.com/Bender1011001)**. The [case study](docs/CASE_STUDY.md) describes the investigation and specific failures found during implementation.
 
 AI-assisted tools contributed to analysis and implementation. Physical bench work, project decisions and technical review remain distinct from model-generated hypotheses. Claims are qualified by the evidence available, not by the tool that proposed them.
 
 ## Scope and attribution
 
-The public package contains original code, synthetic data and authored documentation. It excludes private captures, VINs/serials, credentials, proprietary firmware, third-party installers, dongle/license bypasses and native adapter DLLs. No Cummins or Bosch affiliation or endorsement is claimed. Product names identify the systems studied.
+The public package contains original code, synthetic data and authored documentation. It excludes private captures, VINs/serials, credentials, proprietary firmware, third-party installers and native adapter DLLs. No Cummins or Bosch affiliation or endorsement is claimed. Product names identify the systems studied.
 
 Original public code is released under the [MIT license](LICENSE). See [contributing](CONTRIBUTING.md) for a reproducible way to propose improvements.

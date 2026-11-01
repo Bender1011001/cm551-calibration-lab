@@ -36,15 +36,4 @@ The negative test changes a serial byte. The parent workflow stops rather than t
 
 The local host lifecycle passes a continuous synthetic event test. The original loader accepts the engineering probe's stream in emulation with an explicitly modeled programming helper. Those are substantial intermediate results, but they do not establish a qualified new hardware flash route. Remaining work includes native admission/export integration, interrupted-state recovery, independent return qualification and a source-supported first performance tune.
 
-## Skills demonstrated
-
-| Engineering area | Concrete work |
-|---|---|
-| Reverse engineering | Original-instruction inspection, resolver binding, dataflow tracing |
-| Embedded validation | Emulator fixtures, peripheral models, producer-to-output composition |
-| Protocol tooling | Ordered transactions, frame/length checks, CRC and readback obligations |
-| Systems software | Python orchestration and C# Windows bridge work in the local project |
-| Reliability | Failure latches, immutable source references, unique action correlation |
-| Technical communication | Exact evidence boundaries, reproducible experiments, recorded failed hypotheses |
-
-This is a project portfolio, not a claim of formal certification, employment history or production deployment.
+The function addresses, storage geometry and downstream command path are documented in [Architecture](ARCHITECTURE.md#factory-control-path). The public code and tests show which parts can be run without the private research inputs.
