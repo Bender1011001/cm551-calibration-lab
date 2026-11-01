@@ -1,0 +1,50 @@
+# Validation and evidence boundaries
+
+## Reproducible in this repository
+
+```bash
+python -m unittest discover -s tests -v
+python -m cm551_lab --demo
+```
+
+The tests use synthetic bytes and cover exact reconstruction, incomplete/duplicate data, incorrect ordering, changed/truncated payloads, invalid geometry, stale stage callbacks and permanent failure after submission errors.
+
+CI runs this public suite. **A green badge does not reproduce the private firmware experiments.**
+
+## Local research snapshot
+
+The following results were recorded in the local research workspace on 2026-11-01. They are summarized here; original captures, detailed traces and proprietary source material are not redistributed.
+
+| Investigation | Recorded result | Boundary |
+|---|---|---|
+| Ordinary/override ADC-to-command composition | 72 cases | Supplied contexts and register inputs; not a full scheduler |
+| Secondary AFC gates | 128 enable/fault/mask combinations | Conditional behavior; no physical fuel-unit claim |
+| Native ADC-to-secondary AFC | 8 startup cases | Cold initialization, not all fault histories |
+| Native configuration loader | 128 receive batches; 3,056 bytes compared | Modeled readiness/data; not an electrical transfer |
+| Factory engineering-probe transport | 1,478 chunks | Original receiver/dispatcher/CRC; NOR helper modeled as exact-copy success |
+| Continuous host lifecycle | Identified resident to completion ACK, with full readback and metadata gates | Synthetic responses and explicit prerequisites; no new physical flash |
+| Return/identity assessment | Positive synthetic recognition and negative historical-capture controls | Does not prove a reset or durable retention |
+
+The preserved factory source is identified locally by SHA-256 `2355cbb2dd6755c002ed26be03ee0d29abc705e9bb2f0c48cb2537af805488fe`. A hash identifies the research input; it is not a download or evidence that arbitrary units share its contents.
+
+## Historical hardware work
+
+The bench project previously completed baseline programming/readback and owner-assisted identity recovery. Those operations belong to their exact images and recorded conditions. They are not presented as hardware qualification of the new factory custom-candidate route.
+
+## Explicitly unfinished
+
+- A fully qualified factory-candidate native programmer and interrupted-state recovery integration.
+- Complete firmware coverage, every setting's physical units, and safe operating limits.
+- A validated performance tune matching or exceeding an aftermarket controller.
+- Physical VP44 acceptance of commands established only in emulation.
+- General applicability to other calibration versions or controller families.
+
+## Reproducibility tiers
+
+**Public executable:** source and synthetic tests included here.
+
+**Documented local result:** summarized from retained local evidence; private inputs required.
+
+**Hypothesis / planned capability:** identified as unfinished; no successful result implied.
+
+Future public additions should retain this distinction. An omitted raw trace must not be replaced by a stronger claim.

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="360" viewBox="0 0 1280 360" role="img" aria-labelledby="title desc">
+<title id="title">CM551 Calibration Lab</title><desc id="desc">Dark engineering schematic with a signal path from input to calibration, validation and verified output.</desc>
+<defs><pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#203345" stroke-width="1"/></pattern><linearGradient id="bg"><stop stop-color="#0b1421"/><stop offset="1" stop-color="#142b38"/></linearGradient></defs>
+<rect width="1280" height="360" rx="18" fill="url(#bg)"/><rect width="1280" height="360" rx="18" fill="url(#grid)" opacity=".55"/>
+<path d="M64 53H120" stroke="#43ddc4" stroke-width="4"/><text x="64" y="91" fill="#8eb5c9" font-family="Segoe UI,Arial,sans-serif" font-size="15" letter-spacing="4">EMBEDDED SYSTEMS / REVERSE ENGINEERING</text>
+<text x="60" y="167" fill="#f1f7fb" font-family="Segoe UI,Arial,sans-serif" font-size="63" font-weight="700">CM551 Calibration Lab</text>
+<text x="64" y="205" fill="#b0c5d3" font-family="Segoe UI,Arial,sans-serif" font-size="23">Understand the controller. Trace the command. Verify the change.</text>
+<g fill="#10232e" stroke="#427085"><rect x="64" y="260" width="210" height="49" rx="7"/><rect x="368" y="260" width="210" height="49" rx="7"/><rect x="672" y="260" width="210" height="49" rx="7"/><rect x="976" y="260" width="240" height="49" rx="7"/></g>
+<g stroke="#43ddc4" stroke-width="2"><path d="M274 284H368M578 284H672M882 284H976"/><circle cx="320" cy="284" r="4" fill="#43ddc4"/><circle cx="624" cy="284" r="4" fill="#43ddc4"/><circle cx="928" cy="284" r="4" fill="#43ddc4"/></g>
+<g fill="#d8eef1" font-family="Segoe UI,Arial,sans-serif" font-size="16" text-anchor="middle"><text x="169" y="290">SOURCE EVIDENCE</text><text x="473" y="290">CONTROL FLOW</text><text x="777" y="290">VALIDATION</text><text x="1096" y="290">TRACEABLE TOOLING</text></g></svg>

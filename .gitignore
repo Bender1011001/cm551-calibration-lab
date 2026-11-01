@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+.venv/
+.env
+*.bin
+*.dll
+*.exe
+*.e2m
+*.ecfg
+captures/
+private/
+.DS_Store
