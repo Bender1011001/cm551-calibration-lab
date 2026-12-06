@@ -18,7 +18,7 @@ The platform is the 24-valve 5.9 L VP44/CM551 generation. Common-rail control as
 
 One result was a composed ADC-to-AFC path. The primary limit and secondary correction were originally separate hypotheses. Native initialization, lookup execution and independent arithmetic checks connected both to final fuel selection and the outgoing eight-byte command. That establishes behavior in the tested contexts; physical injection acceptance remains another boundary.
 
-## A bug worth explaining in an interview
+## A bug worth explaining 
 
 The programming lifecycle delegates to child stages. Each child restarted its action numbering at one. Forwarding those numbers directly meant that a delayed local submission callback from an earlier stage could collide with a new pending operation.
 
