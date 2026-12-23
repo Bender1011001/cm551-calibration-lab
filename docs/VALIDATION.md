@@ -5,9 +5,12 @@
 ```bash
 python -m unittest discover -s tests -v
 python -m cm551_lab --demo
+python -m cm551_lab --comparison --json
 ```
 
-The tests use synthetic bytes and cover exact reconstruction, incomplete/duplicate data, incorrect ordering, changed/truncated payloads, invalid geometry, stale stage callbacks and permanent failure after submission errors.
+The readback and callback tests use synthetic bytes and cover exact reconstruction, incomplete/duplicate data, incorrect ordering, changed/truncated payloads, invalid geometry, stale stage callbacks and permanent failure after submission errors.
+
+The [sample comparison](COMPARISON.md) is a separate check on saved aggregates derived from two public, redacted VP44 Tune files. Its tests validate the counts and reproduce the two table masks in the figure. The [source command](COMPARISON.md#recreate-the-summary-from-the-source-files) can independently regenerate the summary from the bundled samples.
 
 The static [anchor manifest](../research/factory_anchors.json) and [checker](../tools/verify_factory_anchors.py) also make the 15 map/axis layout claims inspectable. The checker requires a separately supplied image with the recorded SHA-256. It verifies grid/axis digests, dimensions, axis ordering and the ROM/RAM transform. Its parser and rejection behavior have synthetic public tests. It does not reproduce the original-code runtime experiments below.
 
@@ -43,7 +46,7 @@ The bench project previously completed baseline programming/readback and owner-a
 
 ## Reproducibility tiers
 
-**Public executable:** source and synthetic tests included here.
+**Public executable:** source, synthetic tests and aggregate data checks included here.
 
 **Documented local result:** summarized from retained local evidence; private inputs required.
 

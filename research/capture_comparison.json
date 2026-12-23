@@ -1,0 +1,682 @@
+{
+  "schema": 1,
+  "captures": [
+    "A",
+    "B"
+  ],
+  "files": {
+    "fields_per_capture": 667,
+    "excluded_fields": 2,
+    "equal": 535,
+    "different": 130,
+    "groups": [
+      {
+        "bytes_a": 1,
+        "bytes_b": 1,
+        "status": "different",
+        "count": 1
+      },
+      {
+        "bytes_a": 1,
+        "bytes_b": 1,
+        "status": "equal",
+        "count": 9
+      },
+      {
+        "bytes_a": 2,
+        "bytes_b": 2,
+        "status": "different",
+        "count": 4
+      },
+      {
+        "bytes_a": 2,
+        "bytes_b": 2,
+        "status": "equal",
+        "count": 73
+      },
+      {
+        "bytes_a": 3,
+        "bytes_b": 3,
+        "status": "different",
+        "count": 2
+      },
+      {
+        "bytes_a": 3,
+        "bytes_b": 3,
+        "status": "equal",
+        "count": 1
+      },
+      {
+        "bytes_a": 4,
+        "bytes_b": 4,
+        "status": "different",
+        "count": 6
+      },
+      {
+        "bytes_a": 4,
+        "bytes_b": 4,
+        "status": "equal",
+        "count": 56
+      },
+      {
+        "bytes_a": 4,
+        "bytes_b": 9,
+        "status": "different",
+        "count": 1
+      },
+      {
+        "bytes_a": 6,
+        "bytes_b": 6,
+        "status": "different",
+        "count": 2
+      },
+      {
+        "bytes_a": 6,
+        "bytes_b": 6,
+        "status": "equal",
+        "count": 29
+      },
+      {
+        "bytes_a": 6,
+        "bytes_b": 9,
+        "status": "different",
+        "count": 1
+      },
+      {
+        "bytes_a": 8,
+        "bytes_b": 8,
+        "status": "different",
+        "count": 4
+      },
+      {
+        "bytes_a": 8,
+        "bytes_b": 8,
+        "status": "equal",
+        "count": 12
+      },
+      {
+        "bytes_a": 9,
+        "bytes_b": 2,
+        "status": "different",
+        "count": 1
+      },
+      {
+        "bytes_a": 9,
+        "bytes_b": 4,
+        "status": "different",
+        "count": 2
+      },
+      {
+        "bytes_a": 9,
+        "bytes_b": 6,
+        "status": "different",
+        "count": 1
+      },
+      {
+        "bytes_a": 9,
+        "bytes_b": 8,
+        "status": "different",
+        "count": 1
+      },
+      {
+        "bytes_a": 9,
+        "bytes_b": 9,
+        "status": "equal",
+        "count": 85
+      },
+      {
+        "bytes_a": 9,
+        "bytes_b": 64,
+        "status": "different",
+        "count": 3
+      },
+      {
+        "bytes_a": 10,
+        "bytes_b": 10,
+        "status": "different",
+        "count": 2
+      },
+      {
+        "bytes_a": 10,
+        "bytes_b": 10,
+        "status": "equal",
+        "count": 19
+      },
+      {
+        "bytes_a": 12,
+        "bytes_b": 12,
+        "status": "different",
+        "count": 6
+      },
+      {
+        "bytes_a": 12,
+        "bytes_b": 12,
+        "status": "equal",
+        "count": 9
+      },
+      {
+        "bytes_a": 14,
+        "bytes_b": 14,
+        "status": "different",
+        "count": 1
+      },
+      {
+        "bytes_a": 14,
+        "bytes_b": 14,
+        "status": "equal",
+        "count": 12
+      },
+      {
+        "bytes_a": 16,
+        "bytes_b": 16,
+        "status": "different",
+        "count": 4
+      },
+      {
+        "bytes_a": 16,
+        "bytes_b": 16,
+        "status": "equal",
+        "count": 6
+      },
+      {
+        "bytes_a": 18,
+        "bytes_b": 18,
+        "status": "different",
+        "count": 1
+      },
+      {
+        "bytes_a": 18,
+        "bytes_b": 18,
+        "status": "equal",
+        "count": 3
+      },
+      {
+        "bytes_a": 20,
+        "bytes_b": 20,
+        "status": "different",
+        "count": 2
+      },
+      {
+        "bytes_a": 20,
+        "bytes_b": 20,
+        "status": "equal",
+        "count": 4
+      },
+      {
+        "bytes_a": 22,
+        "bytes_b": 22,
+        "status": "different",
+        "count": 3
+      },
+      {
+        "bytes_a": 22,
+        "bytes_b": 22,
+        "status": "equal",
+        "count": 7
+      },
+      {
+        "bytes_a": 24,
+        "bytes_b": 24,
+        "status": "different",
+        "count": 1
+      },
+      {
+        "bytes_a": 24,
+        "bytes_b": 24,
+        "status": "equal",
+        "count": 6
+      },
+      {
+        "bytes_a": 26,
+        "bytes_b": 26,
+        "status": "different",
+        "count": 3
+      },
+      {
+        "bytes_a": 26,
+        "bytes_b": 26,
+        "status": "equal",
+        "count": 4
+      },
+      {
+        "bytes_a": 27,
+        "bytes_b": 27,
+        "status": "different",
+        "count": 1
+      },
+      {
+        "bytes_a": 28,
+        "bytes_b": 28,
+        "status": "equal",
+        "count": 6
+      },
+      {
+        "bytes_a": 29,
+        "bytes_b": 29,
+        "status": "different",
+        "count": 1
+      },
+      {
+        "bytes_a": 30,
+        "bytes_b": 30,
+        "status": "different",
+        "count": 4
+      },
+      {
+        "bytes_a": 30,
+        "bytes_b": 30,
+        "status": "equal",
+        "count": 10
+      },
+      {
+        "bytes_a": 32,
+        "bytes_b": 32,
+        "status": "equal",
+        "count": 4
+      },
+      {
+        "bytes_a": 34,
+        "bytes_b": 34,
+        "status": "equal",
+        "count": 2
+      },
+      {
+        "bytes_a": 36,
+        "bytes_b": 36,
+        "status": "different",
+        "count": 2
+      },
+      {
+        "bytes_a": 36,
+        "bytes_b": 36,
+        "status": "equal",
+        "count": 9
+      },
+      {
+        "bytes_a": 40,
+        "bytes_b": 40,
+        "status": "different",
+        "count": 3
+      },
+      {
+        "bytes_a": 40,
+        "bytes_b": 40,
+        "status": "equal",
+        "count": 2
+      },
+      {
+        "bytes_a": 42,
+        "bytes_b": 42,
+        "status": "equal",
+        "count": 1
+      },
+      {
+        "bytes_a": 44,
+        "bytes_b": 44,
+        "status": "different",
+        "count": 1
+      },
+      {
+        "bytes_a": 46,
+        "bytes_b": 46,
+        "status": "different",
+        "count": 10
+      },
+      {
+        "bytes_a": 48,
+        "bytes_b": 48,
+        "status": "equal",
+        "count": 1
+      },
+      {
+        "bytes_a": 49,
+        "bytes_b": 49,
+        "status": "equal",
+        "count": 1
+      },
+      {
+        "bytes_a": 50,
+        "bytes_b": 50,
+        "status": "different",
+        "count": 1
+      },
+      {
+        "bytes_a": 50,
+        "bytes_b": 50,
+        "status": "equal",
+        "count": 1
+      },
+      {
+        "bytes_a": 52,
+        "bytes_b": 52,
+        "status": "different",
+        "count": 1
+      },
+      {
+        "bytes_a": 54,
+        "bytes_b": 54,
+        "status": "equal",
+        "count": 1
+      },
+      {
+        "bytes_a": 56,
+        "bytes_b": 56,
+        "status": "different",
+        "count": 2
+      },
+      {
+        "bytes_a": 58,
+        "bytes_b": 58,
+        "status": "different",
+        "count": 2
+      },
+      {
+        "bytes_a": 58,
+        "bytes_b": 58,
+        "status": "equal",
+        "count": 2
+      },
+      {
+        "bytes_a": 64,
+        "bytes_b": 64,
+        "status": "different",
+        "count": 14
+      },
+      {
+        "bytes_a": 64,
+        "bytes_b": 64,
+        "status": "equal",
+        "count": 140
+      },
+      {
+        "bytes_a": 65,
+        "bytes_b": 65,
+        "status": "equal",
+        "count": 1
+      },
+      {
+        "bytes_a": 66,
+        "bytes_b": 66,
+        "status": "equal",
+        "count": 1
+      },
+      {
+        "bytes_a": 70,
+        "bytes_b": 70,
+        "status": "different",
+        "count": 1
+      },
+      {
+        "bytes_a": 78,
+        "bytes_b": 78,
+        "status": "equal",
+        "count": 1
+      },
+      {
+        "bytes_a": 82,
+        "bytes_b": 82,
+        "status": "equal",
+        "count": 1
+      },
+      {
+        "bytes_a": 96,
+        "bytes_b": 96,
+        "status": "different",
+        "count": 1
+      },
+      {
+        "bytes_a": 100,
+        "bytes_b": 100,
+        "status": "different",
+        "count": 2
+      },
+      {
+        "bytes_a": 104,
+        "bytes_b": 104,
+        "status": "equal",
+        "count": 1
+      },
+      {
+        "bytes_a": 114,
+        "bytes_b": 114,
+        "status": "different",
+        "count": 1
+      },
+      {
+        "bytes_a": 114,
+        "bytes_b": 114,
+        "status": "equal",
+        "count": 1
+      },
+      {
+        "bytes_a": 116,
+        "bytes_b": 116,
+        "status": "different",
+        "count": 1
+      },
+      {
+        "bytes_a": 120,
+        "bytes_b": 120,
+        "status": "different",
+        "count": 1
+      },
+      {
+        "bytes_a": 124,
+        "bytes_b": 124,
+        "status": "equal",
+        "count": 1
+      },
+      {
+        "bytes_a": 128,
+        "bytes_b": 128,
+        "status": "equal",
+        "count": 1
+      },
+      {
+        "bytes_a": 154,
+        "bytes_b": 154,
+        "status": "equal",
+        "count": 1
+      },
+      {
+        "bytes_a": 174,
+        "bytes_b": 174,
+        "status": "different",
+        "count": 1
+      },
+      {
+        "bytes_a": 192,
+        "bytes_b": 192,
+        "status": "different",
+        "count": 1
+      },
+      {
+        "bytes_a": 204,
+        "bytes_b": 204,
+        "status": "equal",
+        "count": 1
+      },
+      {
+        "bytes_a": 276,
+        "bytes_b": 276,
+        "status": "different",
+        "count": 1
+      },
+      {
+        "bytes_a": 502,
+        "bytes_b": 502,
+        "status": "different",
+        "count": 2
+      },
+      {
+        "bytes_a": 512,
+        "bytes_b": 512,
+        "status": "different",
+        "count": 10
+      },
+      {
+        "bytes_a": 512,
+        "bytes_b": 512,
+        "status": "equal",
+        "count": 9
+      },
+      {
+        "bytes_a": 546,
+        "bytes_b": 546,
+        "status": "different",
+        "count": 1
+      },
+      {
+        "bytes_a": 592,
+        "bytes_b": 592,
+        "status": "different",
+        "count": 2
+      },
+      {
+        "bytes_a": 598,
+        "bytes_b": 598,
+        "status": "different",
+        "count": 1
+      },
+      {
+        "bytes_a": 600,
+        "bytes_b": 600,
+        "status": "different",
+        "count": 1
+      },
+      {
+        "bytes_a": 668,
+        "bytes_b": 668,
+        "status": "equal",
+        "count": 1
+      },
+      {
+        "bytes_a": 818,
+        "bytes_b": 818,
+        "status": "different",
+        "count": 1
+      },
+      {
+        "bytes_a": 878,
+        "bytes_b": 878,
+        "status": "different",
+        "count": 1
+      },
+      {
+        "bytes_a": 1000,
+        "bytes_b": 1000,
+        "status": "different",
+        "count": 1
+      },
+      {
+        "bytes_a": 1280,
+        "bytes_b": 1280,
+        "status": "different",
+        "count": 1
+      },
+      {
+        "bytes_a": 1536,
+        "bytes_b": 1536,
+        "status": "different",
+        "count": 1
+      },
+      {
+        "bytes_a": 1620,
+        "bytes_b": 1620,
+        "status": "different",
+        "count": 1
+      },
+      {
+        "bytes_a": 4190,
+        "bytes_b": 4190,
+        "status": "different",
+        "count": 1
+      },
+      {
+        "bytes_a": 4688,
+        "bytes_b": 4688,
+        "status": "different",
+        "count": 1
+      },
+      {
+        "bytes_a": 6208,
+        "bytes_b": 6208,
+        "status": "different",
+        "count": 1
+      }
+    ]
+  },
+  "editor": {
+    "fields_per_capture": 664,
+    "excluded_fields": 0,
+    "equal": 534,
+    "different": 130
+  },
+  "map_records": 29,
+  "comparison_status": {
+    "aligned": 14,
+    "unaligned": 1,
+    "unavailable": 14
+  },
+  "changed_cells": {
+    "5DFL00ZA": 11,
+    "5DFL01ZA": 13
+  },
+  "cell_masks": {
+    "4DTA00ZA": [
+      "..................",
+      "..................",
+      "..................",
+      "..................",
+      "..................",
+      "..................",
+      "..................",
+      "..................",
+      "..................",
+      "..................",
+      ".................."
+    ],
+    "4DTA01ZA": [
+      "..................",
+      "..................",
+      "..................",
+      "..................",
+      "..................",
+      "..................",
+      "..................",
+      "..................",
+      "..................",
+      "..................",
+      ".................."
+    ],
+    "5DFL00ZA": [
+      "..................",
+      "..................",
+      "..................",
+      "...x.x.xxxxxxxxx.."
+    ],
+    "5DFL01ZA": [
+      "..................",
+      "..................",
+      "..................",
+      "...xxxxxxxxxxxxx.."
+    ],
+    "FLFLTBZA": [
+      "...............",
+      "...............",
+      "...............",
+      "...............",
+      "...............",
+      "...............",
+      "...............",
+      "...............",
+      "...............",
+      "...............",
+      "...............",
+      "...............",
+      "...............",
+      "...............",
+      "..............."
+    ]
+  }
+}
