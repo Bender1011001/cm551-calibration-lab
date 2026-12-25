@@ -1,51 +1,51 @@
 # CM551 Calibration Lab
 
-[![Public validation](https://github.com/Bender1011001/cm551-calibration-lab/actions/workflows/validate.yml/badge.svg)](https://github.com/Bender1011001/cm551-calibration-lab/actions/workflows/validate.yml)
-[Case study](docs/CASE_STUDY.md) · [Architecture](docs/ARCHITECTURE.md) · [Validation record](docs/VALIDATION.md) · [Roadmap](docs/ROADMAP.md)
+**Why did my truck’s timing command fall 7.03° in 206 milliseconds while the fuel command stayed flat?**
 
-A failed aftermarket tuner on a 1999 Dodge Ram led to a closer look at the Cummins CM551 engine controller and its Bosch VP44 pump. This project documents how to tell which calibration data changed and whether a system actually preserved the intended bytes.
+I recorded two drives in my 1999 Dodge Ram, then replayed the Cummins CM551 engine controller’s calculations offline. The Bosch VP44 pump received the same fuel word, 4,087, in all 28 messages. Inside the replay, the load used for timing kept rising after the fuel command reached its limit.
 
-Two examples run entirely offline. The first uses counts from two captured parameter sets. The second recreates a bug where a delayed acknowledgment could be credited to the wrong operation.
+**[Replay the 28 messages](https://bender1011001.github.io/cm551-calibration-lab/)** · [One-page case study](docs/CM551-case-study.pdf) · [Method and data](replay/METHOD.md) · [Source](replay/) · [Test runs](https://github.com/Bender1011001/cm551-calibration-lab/actions/workflows/validate.yml)
 
-## What changed between two controllers?
+[![Recorded timing fell 7.03 degrees. The simulated timing fell 6.82 degrees during the same 206 ms interval.](replay/assets/trace.png)](https://bender1011001.github.io/cm551-calibration-lab/#trace)
 
-The comparison covers **665 record pairs** after two redactions per file. Of these, 535 match byte for byte, 120 differ at the same length and 10 differ in length. A record can contain a counter, an axis or bytes outside a table. The decoded tables tell a more specific story.
+## Test the explanation
 
-![Comparison of the transient and steady request tables. Only row four differs, with 11 and 13 changed cells respectively.](assets/capture_comparison.svg)
+In the [interactive study](https://bender1011001.github.io/cm551-calibration-lab/#trace), choose **Hold correction fixed**. This switches to two simulations with the same constant speed and pedal input. Holding just the timing correction fixed removes the 585-count drop. That isolates one mechanism that could explain the recording. The actual pedal history and physical injection angle remain unknown.
 
-Fourteen of 29 tables have complete data and matching axes. Twelve agree and the two above differ only in the fourth row. One other table has different axes and missing data. The remaining 14 lack a usable comparison. The [sample analysis](docs/COMPARISON.md) includes the data source and the exact steps to reproduce the chart.
+| Check | Result | What you can repeat |
+|---|---|---|
+| Recorded event vs. replay | 7.03° vs. 6.82° drop. Mean absolute error was 0.27° over 28 packets. | [Recalculate the command words](replay/review.py) from the saved fields. |
+| Second drive | With no margin, timing changed in 215 of 10,547 predicted holds. A 1 ms margin left 7,605 holds with zero contradictions, covering only 26.1% of eligible intervals. | [Fit the clock on the first drive](replay/cadence.py) and score the second. The second drive never reached the same fuel ceiling. |
+| Interrupt arrival | Across 2,188 simulated arrival positions in two calls, instruction 591 separated the old and new timing words. | [Move the interrupt](https://bender1011001.github.io/cm551-calibration-lab/#interrupt) in the saved results or [run an independent synthetic program](replay/cores.py) on Unicorn and mc683xx. |
 
-## Run the examples
+## Run it locally
 
-From the repository root with Python 3.11 or newer. No dependencies, vehicle, adapter or proprietary files are required.
+From the repository root, use Python 3.13. These checks need only the standard library. Open `docs/index.html` to use the interactive report offline.
 
 ```sh
+python replay/review.py --json
+python replay/cadence.py --json
+python -m cm551_lab --pulses
 python -m cm551_lab --comparison
 python -m cm551_lab --demo
-python -m unittest discover -s tests -v
+python -m unittest discover -s tests
+python -m unittest discover -s replay
 ```
 
-Both commands accept `--json`. The comparison checks the [saved counts and masks](research/capture_comparison.json) against one another. The synthetic demo reconstructs 4,096 bytes in 16 blocks and rejects a callback from an earlier stage.
+The [desktop viewer](replay/FIRMWARE.md) runs a locally supplied, supported application on a CPU32 emulator. The [paired CPU example](replay/README.md#run-the-checks) works without controller files. Optional engine tests skip until their dependencies are installed.
 
-## Why a successful response can still be wrong
+## Tools from the investigation
 
-Two stages of an early implementation both called their first action “1”. A late response to the first stage could complete an unrelated action in the next stage. The fix assigns a unique parent ID to each action and checks it against the pending operation. The [case study](docs/CASE_STUDY.md) explains the failure. The [portable implementation](cm551_lab/validation.py) and [negative tests](tests/test_validation.py) demonstrate it with synthetic inputs.
+- **[Offline toolkit](docs/TOOLKIT.md)** for CAN logs, table decoding, trace comparisons, test sweeps and evidence checks. The [14 JSON tools](docs/AGENTS.md) also run as a local MCP server.
+- **[Catch a one-tick pulse](docs/PULSES.md)** that disappeared before the next callback. The original observer missed five of six placements. The revised observer caught all six. The example distinguishes an event the software forgot from one it never saw.
+- **[Compare parameter sets](docs/COMPARISON.md)** to see how 665 record pairs reduce to 14 comparable tables. Two differ, both only in row four.
+- **[Reject a stale response](docs/CASE_STUDY.md)** with a synthetic 4,096-byte readback and a delayed acknowledgment from an earlier stage. [Tests](tests/test_validation.py) cover missing, altered and out-of-order blocks.
+- **[Evidence and limits](docs/VALIDATION.md)** distinguish public examples, local firmware experiments and earlier bench work. [Architecture](docs/ARCHITECTURE.md) · [Roadmap](docs/ROADMAP.md)
 
-## Evidence and limits
+## Related Dodge projects
 
-| Evidence | What it supports |
-|---|---|
-| [Public examples](cm551_lab/) | Counts, difference masks, exact readback, rejection of changed or missing bytes and stale callbacks. |
-| [Static layout checks](research/factory_anchors.json) | Fifteen map and axis locations can be checked with a separately supplied matching image. |
-| [Recorded local experiments](docs/VALIDATION.md) | In emulation, the original receive path accepted all 1,478 chunks of one engineering test image. The low-level programming helper was modeled. |
-| [Hardware history](docs/VALIDATION.md#historical-hardware-work) | Earlier bench work used a separate route. The newer path remains unqualified on hardware. |
+[VP44 Tune](https://github.com/Bender1011001/vp44tune) is the graphical editor. [CM551 I6Pull](https://github.com/Bender1011001/cm551-i6pull) covers parameter acquisition. [Quadzilla Adrenaline](https://github.com/Bender1011001/quadzilla-adrenaline-reversed) documents the aftermarket controller.
 
-The public suite does not reproduce the local firmware experiments. The sample comparison cannot determine factory provenance, engine-safe settings or the effect of a change on a vehicle.
+I directed this investigation, captured the drives and performed the bench work. AI tools helped with implementation, analysis and review. The project includes selected observations and derived time intervals. It excludes firmware, full vehicle logs, identifiers and tunes. The examples run offline and give no hardware qualification or operating limits. This independent project has no Cummins or Bosch affiliation.
 
-## Project history and attribution
-
-Andrew / [Bender1011001](https://github.com/Bender1011001) created this repository in November 2026 to collect engineering results from a longer investigation. [VP44 Tune](https://github.com/Bender1011001/vp44tune) contains the editor and sample decoder. [CM551 I6Pull](https://github.com/Bender1011001/cm551-i6pull) covers acquisition, and [Quadzilla Adrenaline](https://github.com/Bender1011001/quadzilla-adrenaline-reversed) covers the aftermarket controller.
-
-AI tools assisted analysis and implementation. The owner carried out physical bench work, made project decisions and reviewed the technical claims. This independent project has no Cummins or Bosch affiliation.
-
-[License](LICENSE) · [Provenance and third-party code](NOTICE.md) · [Contributing](CONTRIBUTING.md)
+[License](LICENSE) · [Provenance](NOTICE.md) · [Contributing](CONTRIBUTING.md)

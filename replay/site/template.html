@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:"
+    />
+    <title>206 milliseconds inside a diesel ECM | CM551 Calibration Lab</title>
+    <meta name="description" content="Compare 28 pump commands from a 1999 Dodge Ram with an offline controller replay. Inspect interrupt timing and test the clock against a second drive." />
+    <link rel="icon" href="data:," />
+    <style>
+      @@CSS@@
+    </style>
+  </head>
+  <body>
+    <header id="top">
+      <div class="brand">
+        <svg viewBox="0 0 42 26" aria-hidden="true">
+          <path d="M1 21H10V5H19V21H28V5H41" fill="none" stroke="#0c6761" stroke-width="3.6" />
+          <rect x="34" y="14" width="7" height="7" fill="#cb4323" /></svg
+        >Andrew <span class="muted sm">/ &nbsp;Embedded systems</span>
+      </div>
+      <nav aria-label="Case study">
+        <a href="#trace">Replay</a><a href="#interrupt">Interrupts</a
+        ><a href="#holdout">Validation</a><a href="#code">Code</a>
+      </nav>
+    </header>
+    <main>
+      <section class="hero">
+        <div>
+          <div class="label eyebrow">
+            <span class="id">Case 01</span> 1999 Dodge Ram &nbsp; / &nbsp; CM551
+          </div>
+          <h1>What changed in <em class="accent">206 milliseconds?</em></h1>
+          <p>
+            My truck’s timing command fell <b>7.03°</b> while its fuel command held steady. I traced
+            the two commands through the engine control software and checked the result on two
+            processor emulators.
+          </p>
+          <div class="links">
+            <a class="action" href="#trace">Replay the event <span aria-hidden="true">↓</span></a
+            ><a href="https://bender1011001.github.io/cm551-calibration-lab/CM551-case-study.pdf">One-page PDF</a><a href="https://github.com/Bender1011001/cm551-calibration-lab">GitHub</a>
+          </div>
+        </div>
+        <figure>
+          <svg id="drawing" viewBox="0 0 528 346" role="img" aria-labelledby="arttitle artdesc">
+            <title id="arttitle">
+              Illustration of the engine controller and the two recorded command signals
+            </title>
+            <desc id="artdesc">
+              An isometric finned controller. The timing trace steps down while fuel stays flat.
+              Illustrative geometry.
+            </desc>
+            <defs>
+              <pattern id="dot" width="14" height="14" patternUnits="userSpaceOnUse">
+                <circle cx="2" cy="2" r=".75" fill="#a5aba4" />
+              </pattern>
+              <g id="fin" stroke="#183936" stroke-width="1.2" stroke-linejoin="round">
+                <path fill="#2c544e" d="m0 0 149 79v-7L0-7Z" />
+                <path fill="#faf9f0" d="m0-7 149 79 5-2L5-9Z" />
+                <path fill="#a3b4a7" d="m149 72 5-2v7l-5 2Z" />
+              </g>
+              <g id="bolt" stroke="#183936" stroke-width="1.25">
+                <ellipse rx="6" ry="3.6" fill="#f9f9f2" />
+                <path d="m-3 0 2-1.5h3l1 1.5-2 1.5h-3Z" fill="#183936" />
+              </g>
+              <g id="socket" stroke="#173935" stroke-width="1.5" stroke-linejoin="round">
+                <path d="m0 0 58-24 8 4v28l-58 25-8-5Z" fill="#a5b5a7" />
+                <path d="m8 4 58-24v28L8 33Z" fill="#ecede2" />
+                <path d="m13 7 47-20V5L13 26Z" fill="#173935" />
+                <path
+                  d="m17 11 40-17M17 18 57 1"
+                  stroke="#cdd8cb"
+                  stroke-width="2.4"
+                  stroke-dasharray="2 3.5"
+                />
+                <path d="m22-9 13-6 7 4-13 6Z" fill="#fff" />
+                <path d="m29-5 13-6v6l-13 6Z" fill="#6a9288" />
+              </g>
+              <g id="cross" stroke="#75877d" stroke-width="1"><path d="M-5 0H5M0 -5V5" /></g>
+            </defs>
+            <path fill="url(#dot)" opacity=".66" d="M7 14H521V334H7Z" />
+            <g>
+              <use href="#cross" x="11" y="16" />
+              <use href="#cross" x="514" y="16" />
+              <use href="#cross" x="11" y="330" />
+              <use href="#cross" x="514" y="330" />
+            </g>
+            <g transform="translate(7 0)">
+              <path d="M43 182 245 95 452 204 246 291Z" fill="#173935" opacity=".11" />
+              <g stroke="#123431" stroke-width="1.8" stroke-linejoin="round">
+                <path d="m40 131 197-83 197 104v30l-197 84L40 162Z" fill="#466d65" />
+                <path d="m40 131 197 103 197-82v30l-197 84L40 162Z" fill="#6f9183" />
+                <path d="m237 234 197-82v30l-197 84Z" fill="#ced8ca" />
+                <path d="m40 131 197-83 197 104-197 82Z" fill="#f4f3e9" />
+                <path d="m36 123 200-84 202 106v7l-201 85L36 131Z" fill="#e2e6d9" />
+                <path d="m36 123 200-84 202 106-201 85Z" fill="#f9f9f1" />
+                <path d="m55 123 181-76 182 97-181 76Z" fill="#abc1b6" />
+                <path d="m66 119 169-70 169 90-169 71Z" fill="#dce3d7" />
+                <path d="M235 210v7l169-72v-6M66 119v7l169 91" fill="#6e8f82" />
+                <path d="M236 230v6" fill="none" />
+                <path d="m32 130-13 6v5l24 13 10-5v-6Z" fill="#e9ebdf" />
+                <path d="m202 245-11 5v6l23 12 11-5v-6Z" fill="#e9ebdf" />
+              </g>
+              <g id="fins">
+                <use href="#fin" x="83" y="121" />
+                <use href="#fin" x="92" y="117.2" />
+                <use href="#fin" x="101" y="113.4" />
+                <use href="#fin" x="110" y="109.6" />
+                <use href="#fin" x="119" y="105.8" />
+                <use href="#fin" x="128" y="102" />
+                <use href="#fin" x="137" y="98.2" />
+                <use href="#fin" x="146" y="94.4" />
+                <use href="#fin" x="155" y="90.6" />
+                <use href="#fin" x="164" y="86.80000000000001" />
+                <use href="#fin" x="173" y="83" />
+                <use href="#fin" x="182" y="79.2" />
+                <use href="#fin" x="191" y="75.4" />
+                <use href="#fin" x="200" y="71.6" />
+                <use href="#fin" x="209" y="67.80000000000001" />
+                <use href="#fin" x="218" y="64" />
+                <use href="#fin" x="227" y="60.2" />
+              </g>
+              <g>
+                <use href="#bolt" x="48" y="123" />
+                <use href="#bolt" x="236" y="46" />
+                <use href="#bolt" x="425" y="145" />
+                <use href="#bolt" x="237" y="222" />
+                <use href="#bolt" x="35" y="141" />
+                <use href="#bolt" x="208" y="254" />
+              </g>
+              <path d="m73 150 112 59v18L73 168Z" fill="#183936" />
+              <text
+                transform="matrix(1 .53 0 1 87 171)"
+                fill="#f8f7ee"
+                font-size="12"
+                letter-spacing="2.3"
+                font-family="Consolas,monospace"
+                font-weight="bold"
+              >
+                CM551
+              </text>
+              <use href="#socket" x="255" y="234" />
+              <use href="#socket" x="341" y="198" />
+              <g stroke-width="2.8" stroke-linejoin="round" fill="none">
+                <path stroke="#116963" d="M297 239 354 269H493" />
+                <path stroke="#d74b24" d="M386 201 418 218H437V225H451V232H464V239H476V246H493" />
+              </g>
+              <g fill="#fff5e4" stroke-width="2.25">
+                <circle stroke="#d74b24" cx="386" cy="201" r="4" />
+                <circle stroke="#116963" cx="297" cy="239" r="4" />
+              </g>
+              <g
+                font-family="Consolas, monospace"
+                font-weight="bold"
+                font-size="12"
+                letter-spacing="1.4"
+              >
+                <text x="492" y="208" fill="#bd3b1d" text-anchor="end">TIMING</text>
+                <text x="492" y="288" fill="#165a53" text-anchor="end">FUEL</text>
+              </g>
+            </g>
+            <g fill="none" stroke="#647870" stroke-width="1.1">
+              <path d="M65 76H137L182 101" />
+              <circle cx="182" cy="101" r="3" fill="#faf8f1" />
+              <path d="m263 210-2 76-28 15h-63" />
+              <circle cx="263" cy="210" r="3" fill="#faf8f1" />
+            </g>
+            <g font-family="Consolas,monospace" font-size="12" letter-spacing="1.45" fill="#405b52">
+              <text x="65" y="68">ECM</text>
+              <text x="170" y="318">TO VP44</text>
+            </g>
+          </svg>
+          <figcaption>Engine controller &nbsp; / &nbsp; signal illustration</figcaption>
+        </figure>
+      </section>
+      <section class="scope" id="trace" aria-labelledby="chartTitle">
+        <div class="titlebar">
+          <div>
+            <div class="label">01 &nbsp;/&nbsp; 28 pump commands</div>
+            <h2 id="chartTitle">Timing under a fuel cap</h2>
+          </div>
+          <div class="tabs" role="group" aria-label="Comparison">
+            <button id="drive" aria-pressed="true">Truck vs. replay</button
+            ><button id="test" aria-pressed="false">Hold correction fixed</button>
+          </div>
+        </div>
+        <div class="keys">
+          <span class="hot"><i></i><span id="key1">Truck recording</span></span
+          ><span class="cool"><i></i><span id="key2">SW4 replay</span></span>
+        </div>
+        <div class="chartgrid">
+          <div class="plot">
+            <div class="axis">Change in timing command (°)</div>
+            <svg
+              id="chart"
+              role="img"
+              aria-label="Timing change over 206 milliseconds, compared at 28 packets. Use the slider to inspect each value."
+            ></svg>
+            <div class="rail">
+              <button id="play" aria-label="Play the packet sequence">▶</button
+              ><button id="prev" aria-label="Previous packet">‹</button
+              ><input
+                type="range"
+                min="0"
+                max="27"
+                value="27"
+                id="frame"
+                aria-label="Selected packet"
+              /><button id="next" aria-label="Next packet">›</button><span id="stamp"></span>
+            </div>
+          </div>
+          <div class="panel" aria-live="polite">
+            <div class="label" id="boxKey">Truck timing change</div>
+            <div class="headline hot" id="delta"></div>
+            <div class="line">
+              <span class="sm" id="other">Replay change</span><b id="second" class="cool"></b>
+            </div>
+            <div class="line">
+              <span class="sm" id="fuelLabel">Recorded fuel</span><b id="fuel"></b>
+            </div>
+            <div class="line"><span class="sm">Simulated load</span><b id="load"></b></div>
+            <div class="line">
+              <span class="sm" id="corrLabel">Correction</span><b id="correction"></b>
+            </div>
+            <small id="age"></small>
+          </div>
+        </div>
+        <p id="chartNote"></p>
+        <div class="trace-actions">
+          <button type="button" id="exportTrace">Download 28 packets as CSV</button>
+          <a href="#method">How the replay works ↓</a>
+        </div>
+      </section>
+      <section id="method" class="bodyblock">
+        <div class="label eyebrow"><span class="id">02</span> The mechanism</div>
+        <h2>One request, two paths</h2>
+        <p>
+          The engine control module sends the VP44 pump both a fuel command and a timing command. In
+          the replay, fuel reaches its output limit first. The timing calculation can still see the
+          higher load inside the controller.
+        </p>
+        <div class="chain">
+          <div class="stage">
+            <div class="label eyebrow">Internal load &nbsp; / &nbsp; simulated</div>
+            <strong>2,206 → 2,923</strong>
+            <p>
+              A rising synthetic pedal input drives the selected load higher. The road log lacks the
+              original pedal samples.
+            </p>
+          </div>
+          <div class="stage">
+            <div class="label eyebrow">Fuel word &nbsp; / &nbsp; recorded</div>
+            <strong>4,087 → 4,087</strong>
+            <p>
+              The truck sends the same fuel value in every packet. The simulator reproduces all 28
+              values.
+            </p>
+          </div>
+          <div class="stage">
+            <div class="label accent">Correction &nbsp; / &nbsp; simulated</div>
+            <strong>2,306 → 1,725</strong>
+            <p>
+              The higher load moves the lookup along a falling section of table 8017. The smaller
+              correction pulls timing down.
+            </p>
+          </div>
+        </div>
+        <div class="callout">
+          <p>
+            <b>The decisive control.</b> In a separate constant-speed replay, I kept the request
+            ramp and held the correction at its first value. The 585-count timing drop disappeared.
+            <a id="tryTest" href="#trace">Compare those two runs.</a>
+          </p>
+        </div>
+      </section>
+      <section id="interrupt" class="bodyblock two">
+        <div>
+          <div class="label eyebrow"><span class="id">03</span> Interrupt timing</div>
+          <h2>One instruction decides which value goes out</h2>
+          <p>
+            I checked every possible message arrival between instructions in two scheduler calls.
+            The interrupt reads the previous timing word until the controller stores the new one.
+          </p>
+          <p class="sensor">
+            Move the arrival across instruction 591. The two numbers on the bar are simulated timing
+            words. Both cases keep fuel at 4,087.
+          </p>
+        </div>
+        <div class="rig">
+          <div class="row">
+            <span class="label eyebrow">CPU32 &nbsp; / &nbsp; replay</span>
+            <div class="tabs" role="group" aria-label="Interrupt example">
+              <button id="case0">Packet 7</button><button id="case1">Packet 10</button>
+            </div>
+          </div>
+          <div class="band">
+            <span id="leftBand"></span><span id="rightBand"></span><i id="needle"></i>
+          </div>
+          <input
+            id="position"
+            type="range"
+            min="0"
+            value="590"
+            aria-label="Completed instructions at arrival"
+          />
+          <div class="row">
+            <span id="completed" class="mono sm"></span><span class="muted sm" id="extent"></span>
+          </div>
+          <div class="jump">
+            <button id="before">Before store</button><button id="after">After store</button
+            ><button id="masked">Masked</button>
+          </div>
+          <div class="row">
+            <strong id="output"></strong><span class="label eyebrow" id="which"></span>
+          </div>
+          <p class="sm" id="detail" aria-live="polite"></p>
+        </div>
+      </section>
+      <section id="holdout" class="bodyblock two">
+        <div>
+          <div class="label eyebrow"><span class="id">04</span> Second drive</div>
+          <h2>Would it work on the way home?</h2>
+          <p>
+            I estimated how often timing could update from the first drive. The return test uses
+            only earlier changes to align the clock. It predicts when timing should hold, without
+            trying to predict the next value.
+          </p>
+          <p class="sensor">
+            Try a wider margin near an update. The test makes fewer predictions because it leaves
+            uncertain intervals out. The nominal period is a control applied directly to the
+            adapter’s clock.
+          </p>
+        </div>
+        <div class="rig" id="sensitivity">
+          <div class="row">
+            <span class="label eyebrow">Boundary margin</span><span id="mvalue" class="mono"></span>
+          </div>
+          <input
+            type="range"
+            min="0"
+            max="100"
+            value="50"
+            id="margin"
+            aria-label="Boundary margin in hundredths of a millisecond"
+          />
+          <div class="row sm muted"><span>0 ms</span><span>1 ms</span></div>
+          <div class="metrics" aria-live="polite">
+            <div>
+              <div class="row"><b>Measured period</b><span class="mono sm">19.9476 ms</span></div>
+              <div class="gauge"><span id="measuredRate"></span></div>
+              <p id="measuredScore"></p>
+            </div>
+            <div>
+              <div class="row"><b>Nominal control</b><span class="mono sm">19.968 ms</span></div>
+              <div class="gauge"><span id="controlRate"></span></div>
+              <p id="controlScore"></p>
+            </div>
+          </div>
+          <p class="sm" id="coverage"></p>
+        </div>
+      </section>
+      <section id="evidence" class="method bodyblock">
+        <div>
+          <div class="label eyebrow"><span class="id">05</span> Validation</div>
+          <h2>What survived testing?</h2>
+          <p>
+            The comparison covers isolated execution paths and two drives. The command scale tells
+            us what the controller requested. Measuring injection angle would require a physical
+            observation.
+          </p>
+        </div>
+        <div class="find">
+          <div>
+            <h3>Two processors agreed</h3>
+            <p>
+              Unicorn and mc683xx followed the same application startup paths for the factory and
+              SW4 images. For SW4 I compared 2,091 states across 1,196 interrupt returns. The models
+              share assumptions about external signals.
+            </p>
+          </div>
+          <div>
+            <h3>The margin changes the conclusion</h3>
+            <p>
+              On the return drive, the model flagged 10,547 intervals in which timing should stay
+              constant and missed 215. Excluding a 1 ms margin at each update boundary left 7,605
+              predictions with zero contradictions. That drive never reached the first drive’s fuel
+              ceiling.
+            </p>
+          </div>
+          <div>
+            <h3>One crank model failed</h3>
+            <p>
+              Passing a doubled tooth interval through unchanged predicted 363–389 samples below 770
+              RPM in a 1,127-sample idle segment. The truck had zero. I excluded that model from the
+              default replay. How the hardware handles the gap remains open.
+            </p>
+          </div>
+        </div>
+      </section>
+      <section class="bodyblock two" id="code">
+        <div>
+          <div class="label eyebrow"><span class="id">06</span> Reproduce the method</div>
+          <h2>Try the comparison</h2>
+          <p>
+            The package includes the 28-packet excerpt, derived timing intervals and an original
+            program for two emulators. Running the program lets you test how an interrupt mask
+            changes which value a reader sees.
+          </p>
+          <div class="links download-links">
+            <a class="action" href="https://github.com/Bender1011001/cm551-calibration-lab/tree/main/replay">Get the source</a>
+            <a href="https://github.com/Bender1011001/cm551-calibration-lab/blob/main/replay/METHOD.md">Read the method</a>
+          </div>
+          <h3>Have a CM551 ROM?</h3>
+          <p>
+            Use the local viewer with a J90268.04 or matching SW4 application. Pin a steady pedal
+            run, then try the ramp and compare fuel, timing and load. Pump feedback is modeled.
+            Without a matching configuration file, the viewer uses zeros. See the <a href="https://github.com/Bender1011001/cm551-calibration-lab/blob/main/replay/FIRMWARE.md">desktop viewer guide</a>.
+          </p>
+        </div>
+        <div>
+          <h3>Run the checks locally</h3>
+          <pre><code>cd replay
+python review.py
+python cadence.py
+python -m unittest -v
+python -m pip install -r requirements.txt
+python cores.py
+python firmware.py --gui</code></pre>
+          <p class="sm">
+            The checks above the install step use Python 3.13 alone. The paired CPU demo runs an
+            original synthetic program. The desktop viewer runs your own supported CM551 application.
+          </p>
+        </div>
+      </section>
+      <section class="bodyblock two">
+        <div>
+          <div class="label eyebrow">Project role</div>
+          <h2>Built around my truck</h2>
+        </div>
+        <p>
+          I chose the investigation, captured both drives, supplied the hardware context and asked
+          how closely the simulator matches real operation. I used AI assistance for implementation,
+          analysis and review. The work combines firmware tracing, CAN data, Python test automation
+          and emulator integration.
+        </p>
+      </section>
+    </main>
+    <footer>
+      <span>Andrew &nbsp; / &nbsp; CM551 command replay</span><a href="#top">Back to top ↑</a>
+    </footer>
+    <noscript
+      >This case study uses local JavaScript to display recorded data. Read the companion PDF for a
+      <a href="https://bender1011001.github.io/cm551-calibration-lab/CM551-case-study.pdf">static version</a>.</noscript
+    >
+    <script type="application/json" id="trace-data">
+      @@TRACE@@
+    </script>
+    <script type="application/json" id="change-data">
+      @@INTERVALS@@
+    </script>
+    <script>
+      @@JS@@
+    </script>
+  </body>
+</html>

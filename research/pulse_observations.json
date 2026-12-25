@@ -1,0 +1,174 @@
+{
+  "schema": 1,
+  "experiment": "independent-one-tick-pairs",
+  "cases": [
+    {
+      "tick": 0,
+      "pulse": false,
+      "before": {
+        "observed": false,
+        "latched": false,
+        "extra_at_callback": true
+      },
+      "after": {
+        "observed": false,
+        "latched": false,
+        "extra_at_callback": true
+      }
+    },
+    {
+      "tick": 0,
+      "pulse": true,
+      "before": {
+        "observed": true,
+        "latched": false,
+        "extra_at_callback": true
+      },
+      "after": {
+        "observed": true,
+        "latched": true,
+        "extra_at_callback": false
+      }
+    },
+    {
+      "tick": 2,
+      "pulse": false,
+      "before": {
+        "observed": false,
+        "latched": false,
+        "extra_at_callback": true
+      },
+      "after": {
+        "observed": false,
+        "latched": false,
+        "extra_at_callback": true
+      }
+    },
+    {
+      "tick": 2,
+      "pulse": true,
+      "before": {
+        "observed": true,
+        "latched": false,
+        "extra_at_callback": false
+      },
+      "after": {
+        "observed": true,
+        "latched": true,
+        "extra_at_callback": false
+      }
+    },
+    {
+      "tick": 4,
+      "pulse": false,
+      "before": {
+        "observed": false,
+        "latched": false,
+        "extra_at_callback": true
+      },
+      "after": {
+        "observed": false,
+        "latched": false,
+        "extra_at_callback": true
+      }
+    },
+    {
+      "tick": 4,
+      "pulse": true,
+      "before": {
+        "observed": true,
+        "latched": false,
+        "extra_at_callback": true
+      },
+      "after": {
+        "observed": true,
+        "latched": true,
+        "extra_at_callback": false
+      }
+    },
+    {
+      "tick": 6,
+      "pulse": false,
+      "before": {
+        "observed": false,
+        "latched": false,
+        "extra_at_callback": true
+      },
+      "after": {
+        "observed": false,
+        "latched": false,
+        "extra_at_callback": true
+      }
+    },
+    {
+      "tick": 6,
+      "pulse": true,
+      "before": {
+        "observed": true,
+        "latched": false,
+        "extra_at_callback": true
+      },
+      "after": {
+        "observed": true,
+        "latched": true,
+        "extra_at_callback": false
+      }
+    },
+    {
+      "tick": 8,
+      "pulse": false,
+      "before": {
+        "observed": false,
+        "latched": false,
+        "extra_at_callback": true
+      },
+      "after": {
+        "observed": false,
+        "latched": false,
+        "extra_at_callback": true
+      }
+    },
+    {
+      "tick": 8,
+      "pulse": true,
+      "before": {
+        "observed": true,
+        "latched": false,
+        "extra_at_callback": true
+      },
+      "after": {
+        "observed": true,
+        "latched": true,
+        "extra_at_callback": false
+      }
+    },
+    {
+      "tick": 10,
+      "pulse": false,
+      "before": {
+        "observed": false,
+        "latched": false,
+        "extra_at_callback": true
+      },
+      "after": {
+        "observed": false,
+        "latched": false,
+        "extra_at_callback": true
+      }
+    },
+    {
+      "tick": 10,
+      "pulse": true,
+      "before": {
+        "observed": true,
+        "latched": false,
+        "extra_at_callback": true
+      },
+      "after": {
+        "observed": true,
+        "latched": true,
+        "extra_at_callback": false
+      }
+    }
+  ]
+}

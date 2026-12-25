@@ -19,3 +19,27 @@ jobs:
       - run: python -m cm551_tools.e2mimport --help
       - run: python -m cm551_tools.rom_image --help
       - run: python -m cm551_tools.programming_bundle --help
+      - run: python -m cm551_lab --pulses --json
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: python replay/review.py --json
+      - run: python replay/cadence.py --json
+      - run: python -m unittest discover -s replay -v
+  emulators:
+    runs-on: windows-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: python -m pip install --only-binary=:all: -r replay/requirements.txt capstone==5.0.7
+      - run: python replay/cores.py --json
+      - run: python -m unittest discover -s replay -v
+      - run: python -m unittest discover -s tests -v

@@ -4,6 +4,8 @@ Priority is a usable, verified custom-calibration workflow. Broader decoding sup
 
 | Milestone | Current state | Exit criterion |
 |---|---|---|
+| [Timing investigation](../replay/METHOD.md) | Public interval analysis, controlled comparison and CPU32 viewer | Actual pedal history, event alignment and physical angle remain open |
+| [Offline toolkit](TOOLKIT.md) | Tested examples and a local MCP interface | Check new claims against independently sourced evidence |
 | Public validation examples | Included | Clean checkout tests and deterministic demo |
 | Factory definition bindings | Established for selected consumers locally | Per-control provenance, exact storage and explicit unknowns |
 | Draft integrity/preservation | Local implementation | Reject changes outside permitted spans; preserve identities and protected regions |

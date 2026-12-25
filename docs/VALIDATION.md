@@ -1,11 +1,22 @@
 # Validation and evidence boundaries
 
+## Two drives and an offline replay
+
+[Explore the timing drop](https://bender1011001.github.io/cm551-calibration-lab/) · [Recompute the comparisons](../replay/README.md) · [Assumptions and tests](../replay/METHOD.md)
+
+The public [trace](../replay/data/trace.json) contains 28 selected commands, saved model fields and two summaries of simulated interrupt arrivals. The chart and `review.py` check command arithmetic from those fields. The public inputs cannot regenerate the firmware lookups. The [intervals](../replay/data/cadence.json) let `cadence.py` fit a frequency on the first drive and predict holds on the return drive without access to the full captures.
+
+The [two-core test](../replay/cores.py) runs an original synthetic program. The separate comparison of 2,091 states in the SW4 application used private files. Both emulators shared a peripheral model. Agreement leaves that model untested against the hardware.
+
 ## Reproducible in this repository
 
 ```bash
 python -m unittest discover -s tests -v
 python -m cm551_lab --demo
 python -m cm551_lab --comparison --json
+python replay/review.py --json
+python replay/cadence.py --json
+python -m unittest discover -s replay -v
 ```
 
 The readback and callback tests use synthetic bytes and cover exact reconstruction, incomplete/duplicate data, incorrect ordering, changed/truncated payloads, invalid geometry, stale stage callbacks and permanent failure after submission errors.

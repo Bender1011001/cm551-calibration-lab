@@ -1,0 +1,1649 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:"
+    />
+    <title>206 milliseconds inside a diesel ECM | CM551 Calibration Lab</title>
+    <meta name="description" content="Compare 28 pump commands from a 1999 Dodge Ram with an offline controller replay. Inspect interrupt timing and test the clock against a second drive." />
+    <link rel="icon" href="data:," />
+    <style>
+      :root {
+  --paper: #f6f5ed;
+  --ink: #142f2c;
+  --sub: #4c6560;
+  --line: #bdccc2;
+  --teal: #0c6761;
+  --orange: #c83b19;
+  --card: #102d2b;
+  --hot: #ff9866;
+  --cool: #8cdec4;
+  --soft: #c0d3c9;
+  --mono: Consolas, "Courier New", monospace;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font: 17px/1.55 "Segoe UI", Arial, sans-serif;
+  font-variant-numeric: tabular-nums;
+  margin: 0;
+}
+main,
+header,
+footer {
+  width: min(1180px, 91%);
+  margin: auto;
+}
+header,
+.row,
+.keys,
+.rail,
+.titlebar,
+nav,
+footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+header {
+  padding: 24px 0 18px;
+  border-bottom: 1px solid var(--line);
+}
+a {
+  color: inherit;
+  text-underline-offset: 4px;
+}
+a:hover {
+  color: var(--orange);
+}
+button,
+input {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  min-height: 42px;
+}
+:focus-visible {
+  outline: 3px solid #297ece;
+  outline-offset: 4px;
+}
+nav {
+  gap: 28px;
+  font-size: 14px;
+  font-weight: 600;
+}
+nav a {
+  text-decoration: none;
+}
+.brand {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+.brand svg {
+  width: 37px;
+}
+.mono,
+.label,
+code,
+pre {
+  font-family: var(--mono);
+}
+.label {
+  font-size: 12px;
+  line-height: 1.4;
+  letter-spacing: 0.12em;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+.sm {
+  font-size: 14px;
+}
+.muted,
+small {
+  color: var(--sub);
+}
+small {
+  font-size: 13px;
+}
+.eyebrow {
+  color: var(--teal);
+}
+.accent {
+  color: var(--orange);
+}
+.id {
+  display: inline-block;
+  margin-right: 8px;
+  color: var(--orange);
+}
+.eyebrow .id {
+  border-right: 1px solid var(--line);
+  padding-right: 14px;
+}
+h1,
+h2,
+h3,
+p,
+figure {
+  margin: 0;
+}
+h1,
+h2 {
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 400;
+  line-height: 1.055;
+  letter-spacing: -0.05em;
+}
+h1 {
+  font-size: clamp(50px, 5.2vw, 77px);
+  margin: 18px 0 20px;
+  max-width: 11em;
+}
+h2 {
+  font-size: clamp(34px, 3.7vw, 51px);
+  margin: 11px 0 17px;
+  max-width: 19em;
+}
+h3 {
+  font-size: 21px;
+  letter-spacing: -0.035em;
+  line-height: 1.25;
+  margin-bottom: 8px;
+}
+.hero {
+  display: grid;
+  grid-template-columns: 1.09fr 1fr;
+  gap: 40px;
+  align-items: center;
+  padding: 40px 0 42px;
+}
+.hero p {
+  max-width: 34em;
+  font-size: clamp(17px, 1.43vw, 20px);
+  line-height: 1.55;
+  color: var(--sub);
+}
+.hero p b {
+  color: var(--ink);
+}
+#drawing {
+  width: 100%;
+  display: block;
+}
+.hero figcaption {
+  text-align: center;
+  color: var(--sub);
+  font: 12px var(--mono);
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+a.action {
+  display: inline-flex;
+  background: var(--ink);
+  color: white;
+  text-decoration: none;
+  padding: 13px 20px;
+  align-items: center;
+  gap: 18px;
+  font-size: 15px;
+  font-weight: 600;
+  border-radius: 4px;
+}
+a.action:hover {
+  background: var(--teal);
+}
+.links {
+  display: flex;
+  gap: 24px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-top: 23px;
+  font-size: 15px;
+}
+section {
+  scroll-margin-top: 20px;
+}
+.scope {
+  background: var(--card);
+  color: #faf9f2;
+  border-radius: 15px;
+  padding: 30px 34px 26px;
+}
+.scope .label {
+  color: var(--soft);
+}
+.scope h2 {
+  font-size: clamp(30px, 3vw, 44px);
+  margin-bottom: 6px;
+}
+.scope p,
+.scope small {
+  color: var(--soft);
+}
+.scope .titlebar {
+  align-items: flex-end;
+}
+.hot {
+  color: var(--hot);
+}
+.cool {
+  color: var(--cool);
+}
+.keys {
+  justify-content: flex-start;
+  font-size: 14px;
+  gap: 22px;
+  margin-top: 12px;
+}
+.keys span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.keys i {
+  display: block;
+  width: 22px;
+  height: 0;
+  border-top: 3px solid currentColor;
+}
+.keys .cool i {
+  border-top-style: dashed;
+}
+.tabs {
+  display: flex;
+  gap: 3px;
+  padding: 4px;
+  background: #091f1e;
+  border-radius: 7px;
+  max-width: 100%;
+}
+button {
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  font-weight: 600;
+  padding: 8px 15px;
+  font-size: 14px;
+}
+.tabs button {
+  color: #bed1c8;
+}
+.tabs button[aria-pressed="true"] {
+  background: #f5f5ea;
+  color: #163a35;
+}
+.chartgrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(210px, 24%);
+  align-items: stretch;
+  gap: 26px;
+  margin-top: 20px;
+}
+.plot {
+  min-width: 0;
+}
+.axis {
+  font: 12px var(--mono);
+  color: var(--soft);
+  margin-bottom: 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+#chart {
+  height: 263px;
+  width: 100%;
+  display: block;
+  touch-action: pan-y;
+  cursor: crosshair;
+}
+.panel {
+  border-left: 1px solid #385650;
+  padding-left: 26px;
+}
+.panel .headline {
+  font-size: 34px;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  margin: 3px 0 8px;
+  line-height: 1.24;
+}
+.line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 11px 0;
+  border-top: 1px solid #35514b;
+  gap: 10px;
+}
+.line .sm {
+  color: var(--soft);
+}
+.line b {
+  font: 600 19px var(--mono);
+}
+.rail {
+  flex-wrap: nowrap;
+  margin: 8px 0 0;
+  gap: 10px;
+}
+input[type="range"] {
+  width: 100%;
+  min-width: 45px;
+  accent-color: var(--orange);
+  margin: 0;
+}
+.rail input {
+  flex: 1;
+  accent-color: var(--hot);
+}
+.rail button {
+  border: 1px solid #57706b;
+  padding: 6px 14px;
+  color: #e7f5e9;
+  font-size: 17px;
+}
+.rail button:hover {
+  background: #204540;
+}
+.rail button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+#stamp {
+  min-width: 147px;
+  text-align: right;
+  font: 14px var(--mono);
+}
+#chartNote {
+  border-top: 1px solid #3b5852;
+  margin-top: 21px;
+  padding-top: 17px;
+  line-height: 1.52;
+  max-width: none;
+}
+#chartNote b {
+  color: #fff;
+}
+.bodyblock {
+  padding: 56px 0 48px;
+  border-bottom: 1px solid var(--line);
+}
+.bodyblock p {
+  color: var(--sub);
+  max-width: 68ch;
+}
+.two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 54px;
+  align-items: start;
+}
+.chain {
+  margin: 23px 0 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 22px;
+}
+.stage {
+  padding: 17px 0 0;
+  border-top: 2px solid var(--teal);
+}
+.stage strong {
+  display: block;
+  font-size: 29px;
+  color: var(--ink);
+  line-height: 1.5;
+  letter-spacing: -0.04em;
+}
+.stage p {
+  font-size: 15px;
+}
+.stage:last-of-type {
+  border-color: var(--orange);
+}
+.callout {
+  margin-top: 26px;
+  background: #e3ebe0;
+  padding: 20px 25px;
+  border-left: 4px solid var(--teal);
+  font-size: 16px;
+}
+.callout p {
+  max-width: none;
+  color: var(--ink);
+}
+.sensor {
+  margin-top: 21px;
+}
+.sensor .label {
+  color: var(--sub);
+}
+.inline {
+  display: inline-block;
+  background: #e2ebe3;
+  padding: 2px 7px;
+  border-radius: 3px;
+  color: var(--teal);
+}
+.rig {
+  border: 1px solid var(--line);
+  padding: 25px;
+  border-radius: 8px;
+  background: #fdfdf7;
+}
+.rig .tabs {
+  background: #e8ede4;
+}
+.rig .tabs button {
+  color: var(--sub);
+  font-family: var(--mono);
+  font-weight: 400;
+  padding: 6px 14px;
+}
+.rig .tabs button[aria-pressed="true"] {
+  background: var(--ink);
+  color: #fff;
+}
+.band {
+  height: 40px;
+  display: flex;
+  position: relative;
+  border-radius: 4px;
+  overflow: hidden;
+  margin-top: 17px;
+}
+.band span {
+  font: 600 14px var(--mono);
+  display: grid;
+  place-items: center;
+}
+#leftBand {
+  background: #e8eae1;
+  color: var(--ink);
+}
+#rightBand {
+  background: #b4dfd1;
+  color: #123c34;
+}
+#needle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: #cc431f;
+}
+.rig strong {
+  font-size: 32px;
+  line-height: 1.4;
+  letter-spacing: -0.04em;
+}
+.jump {
+  display: flex;
+  gap: 6px;
+  margin: 12px 0;
+}
+.jump button {
+  border: 1px solid #aac0b6;
+  flex: 1;
+  padding: 7px 5px;
+}
+.jump button:hover {
+  color: #fff;
+  background: var(--teal);
+}
+.rig .sm {
+  min-height: 3.2em;
+}
+code {
+  font-size: 0.94em;
+}
+pre {
+  background: #132e2b;
+  color: var(--cool);
+  border-radius: 6px;
+  padding: 16px 20px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  line-height: 1.7;
+  margin: 16px 0 12px;
+}
+.method {
+  display: grid;
+  grid-template-columns: 0.8fr 1.4fr;
+  gap: 52px;
+}
+.find {
+  display: grid;
+  gap: 21px;
+}
+.find p {
+  font-size: 16px;
+}
+.find div + div {
+  border-top: 1px solid var(--line);
+  padding-top: 21px;
+}
+footer {
+  padding: 22px 0 35px;
+  font-size: 14px;
+  color: var(--sub);
+}
+@media (max-width: 930px) {
+  .hero {
+    gap: 20px;
+  }
+  .chartgrid {
+    grid-template-columns: minmax(0, 1fr) 205px;
+    gap: 16px;
+  }
+  .panel {
+    padding-left: 16px;
+  }
+  .scope {
+    padding: 24px;
+  }
+  .two,
+  .method {
+    gap: 28px;
+  }
+  .hero figcaption {
+    font-size: 10px;
+  }
+  nav {
+    gap: 15px;
+  }
+  .links {
+    gap: 16px;
+  }
+}
+@media (max-width: 760px) {
+  header {
+    gap: 12px;
+    padding: 16px 0;
+  }
+  nav {
+    gap: 15px;
+    font-size: 13px;
+  }
+  .hero,
+  .two,
+  .method,
+  .chartgrid {
+    grid-template-columns: 1fr;
+  }
+  .hero {
+    padding: 29px 0 22px;
+    gap: 12px;
+  }
+  .hero figure {
+    width: min(92%, 380px);
+    margin: auto;
+  }
+  .hero h1 {
+    font-size: clamp(41px, 10.6vw, 60px);
+    margin: 12px 0 14px;
+  }
+  .hero p {
+    font-size: 16px;
+  }
+  .panel {
+    border-left: none;
+    padding-left: 0;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 17px;
+  }
+  .panel > .label,
+  .panel > .headline {
+    grid-column: span 2;
+  }
+  .panel .line {
+    flex-direction: column;
+    gap: 2px;
+  }
+  .panel .headline {
+    font-size: 28px;
+  }
+  #chart {
+    height: 225px;
+  }
+  .scope {
+    padding: 21px 16px;
+  }
+  .scope .titlebar {
+    gap: 12px;
+  }
+  .rail {
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .rail button {
+    width: 40px;
+    padding: 6px;
+  }
+  .rail input {
+    width: 55%;
+  }
+  #stamp {
+    min-width: 100%;
+    text-align: left;
+  }
+  .keys {
+    gap: 13px;
+    font-size: 13px;
+  }
+  .keys i {
+    width: 18px;
+  }
+  .chain {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+  .stage {
+    padding: 12px 0 0;
+  }
+  .stage strong {
+    font-size: 25px;
+  }
+  .bodyblock {
+    padding: 34px 0;
+  }
+  .callout {
+    padding: 16px;
+  }
+  .rig {
+    padding: 15px;
+  }
+  .rig .row {
+    gap: 6px;
+  }
+  .rig strong {
+    font-size: 28px;
+  }
+  .rig .tabs button {
+    font-size: 13px;
+  }
+  .jump button {
+    font-size: 13px;
+  }
+  .hero figcaption {
+    font-size: 10px;
+  }
+  .tabs {
+    width: 100%;
+  }
+  .tabs button {
+    flex: 1;
+    padding: 7px 8px;
+    font-size: 13px;
+  }
+  .chartgrid {
+    margin-top: 15px;
+  }
+  .label {
+    font-size: 11px;
+  }
+  .method,
+  .two {
+    gap: 20px;
+  }
+  .chartgrid .axis {
+    font-size: 11px;
+  }
+  .sm,
+  small {
+    font-size: 13px;
+  }
+  .scope p {
+    font-size: 15px;
+  }
+  .hero .links {
+    margin-top: 15px;
+  }
+  a.action {
+    padding: 11px 13px;
+  }
+  .hero .links {
+    font-size: 14px;
+  }
+}
+@media (max-width: 395px) {
+  nav {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .hero .links {
+    gap: 13px;
+  }
+  .hero .links a {
+    font-size: 13px;
+  }
+  .line .sm {
+    font-size: 12px;
+  }
+  .hero figure {
+    width: 88%;
+  }
+  .keys {
+    gap: 8px;
+    font-size: 12px;
+  }
+  .jump {
+    gap: 4px;
+  }
+  .rig .tabs button {
+    padding: 7px;
+  }
+  .band span {
+    font-size: 12px;
+  }
+  .panel {
+    gap: 0 10px;
+  }
+  .hero h1 {
+    font-size: 40px;
+  }
+  h2 {
+    font-size: 32px;
+  }
+  .scope {
+    padding: 18px 12px;
+  }
+}
+.metrics {
+  display: grid;
+  gap: 18px;
+  margin: 18px 0 14px;
+}
+.gauge {
+  height: 10px;
+  background: #e2ebe3;
+  margin: 6px 0;
+  border-radius: 2px;
+  overflow: hidden;
+}
+.gauge span {
+  display: block;
+  height: 100%;
+  background: var(--orange);
+}
+.metrics p {
+  font: 14px/1.4 var(--mono);
+}
+#sensitivity .sm {
+  min-height: 0;
+}
+.metrics .row {
+  gap: 4px;
+  font-size: 15px;
+}
+#chartNote {
+  min-height: 68px;
+}
+#age {
+  display: block;
+}
+.hero h1 em {
+  white-space: normal;
+}
+
+#margin {
+  margin-top: 9px;
+}
+.rig input:focus-visible {
+  outline-offset: 1px;
+}
+.headline {
+  font-variant-numeric: tabular-nums;
+}
+.hero h1 {
+  text-wrap: balance;
+}
+.rig h3 {
+  text-wrap: balance;
+}
+button {
+  touch-action: manipulation;
+}
+.rig .metrics .sm {
+  min-height: auto;
+}
+@media (max-width: 760px) {
+  .hero h1 {
+    font-size: clamp(38px, 10.3vw, 57px);
+  }
+}
+
+.trace-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 21px;
+  align-items: center;
+  padding-top: 15px;
+  border-top: 1px solid #37554f;
+  margin-top: 16px;
+  font-size: 14px;
+}
+.trace-actions a {
+  color: var(--cool);
+}
+.trace-actions button {
+  font: inherit;
+  color: var(--paper);
+  border: 1px solid #78948b;
+  background: transparent;
+  padding: 8px 12px;
+  border-radius: 5px;
+}
+.trace-actions button:hover {
+  background: #224840;
+}
+.download-links {
+  margin-bottom: 28px;
+}
+@media (max-width: 460px) {
+  .hero .links {
+    gap: 10px 14px;
+  }
+}
+
+    </style>
+  </head>
+  <body>
+    <header id="top">
+      <div class="brand">
+        <svg viewBox="0 0 42 26" aria-hidden="true">
+          <path d="M1 21H10V5H19V21H28V5H41" fill="none" stroke="#0c6761" stroke-width="3.6" />
+          <rect x="34" y="14" width="7" height="7" fill="#cb4323" /></svg
+        >Andrew <span class="muted sm">/ &nbsp;Embedded systems</span>
+      </div>
+      <nav aria-label="Case study">
+        <a href="#trace">Replay</a><a href="#interrupt">Interrupts</a
+        ><a href="#holdout">Validation</a><a href="#code">Code</a>
+      </nav>
+    </header>
+    <main>
+      <section class="hero">
+        <div>
+          <div class="label eyebrow">
+            <span class="id">Case 01</span> 1999 Dodge Ram &nbsp; / &nbsp; CM551
+          </div>
+          <h1>What changed in <em class="accent">206 milliseconds?</em></h1>
+          <p>
+            My truck’s timing command fell <b>7.03°</b> while its fuel command held steady. I traced
+            the two commands through the engine control software and checked the result on two
+            processor emulators.
+          </p>
+          <div class="links">
+            <a class="action" href="#trace">Replay the event <span aria-hidden="true">↓</span></a
+            ><a href="https://bender1011001.github.io/cm551-calibration-lab/CM551-case-study.pdf">One-page PDF</a><a href="https://github.com/Bender1011001/cm551-calibration-lab">GitHub</a>
+          </div>
+        </div>
+        <figure>
+          <svg id="drawing" viewBox="0 0 528 346" role="img" aria-labelledby="arttitle artdesc">
+            <title id="arttitle">
+              Illustration of the engine controller and the two recorded command signals
+            </title>
+            <desc id="artdesc">
+              An isometric finned controller. The timing trace steps down while fuel stays flat.
+              Illustrative geometry.
+            </desc>
+            <defs>
+              <pattern id="dot" width="14" height="14" patternUnits="userSpaceOnUse">
+                <circle cx="2" cy="2" r=".75" fill="#a5aba4" />
+              </pattern>
+              <g id="fin" stroke="#183936" stroke-width="1.2" stroke-linejoin="round">
+                <path fill="#2c544e" d="m0 0 149 79v-7L0-7Z" />
+                <path fill="#faf9f0" d="m0-7 149 79 5-2L5-9Z" />
+                <path fill="#a3b4a7" d="m149 72 5-2v7l-5 2Z" />
+              </g>
+              <g id="bolt" stroke="#183936" stroke-width="1.25">
+                <ellipse rx="6" ry="3.6" fill="#f9f9f2" />
+                <path d="m-3 0 2-1.5h3l1 1.5-2 1.5h-3Z" fill="#183936" />
+              </g>
+              <g id="socket" stroke="#173935" stroke-width="1.5" stroke-linejoin="round">
+                <path d="m0 0 58-24 8 4v28l-58 25-8-5Z" fill="#a5b5a7" />
+                <path d="m8 4 58-24v28L8 33Z" fill="#ecede2" />
+                <path d="m13 7 47-20V5L13 26Z" fill="#173935" />
+                <path
+                  d="m17 11 40-17M17 18 57 1"
+                  stroke="#cdd8cb"
+                  stroke-width="2.4"
+                  stroke-dasharray="2 3.5"
+                />
+                <path d="m22-9 13-6 7 4-13 6Z" fill="#fff" />
+                <path d="m29-5 13-6v6l-13 6Z" fill="#6a9288" />
+              </g>
+              <g id="cross" stroke="#75877d" stroke-width="1"><path d="M-5 0H5M0 -5V5" /></g>
+            </defs>
+            <path fill="url(#dot)" opacity=".66" d="M7 14H521V334H7Z" />
+            <g>
+              <use href="#cross" x="11" y="16" />
+              <use href="#cross" x="514" y="16" />
+              <use href="#cross" x="11" y="330" />
+              <use href="#cross" x="514" y="330" />
+            </g>
+            <g transform="translate(7 0)">
+              <path d="M43 182 245 95 452 204 246 291Z" fill="#173935" opacity=".11" />
+              <g stroke="#123431" stroke-width="1.8" stroke-linejoin="round">
+                <path d="m40 131 197-83 197 104v30l-197 84L40 162Z" fill="#466d65" />
+                <path d="m40 131 197 103 197-82v30l-197 84L40 162Z" fill="#6f9183" />
+                <path d="m237 234 197-82v30l-197 84Z" fill="#ced8ca" />
+                <path d="m40 131 197-83 197 104-197 82Z" fill="#f4f3e9" />
+                <path d="m36 123 200-84 202 106v7l-201 85L36 131Z" fill="#e2e6d9" />
+                <path d="m36 123 200-84 202 106-201 85Z" fill="#f9f9f1" />
+                <path d="m55 123 181-76 182 97-181 76Z" fill="#abc1b6" />
+                <path d="m66 119 169-70 169 90-169 71Z" fill="#dce3d7" />
+                <path d="M235 210v7l169-72v-6M66 119v7l169 91" fill="#6e8f82" />
+                <path d="M236 230v6" fill="none" />
+                <path d="m32 130-13 6v5l24 13 10-5v-6Z" fill="#e9ebdf" />
+                <path d="m202 245-11 5v6l23 12 11-5v-6Z" fill="#e9ebdf" />
+              </g>
+              <g id="fins">
+                <use href="#fin" x="83" y="121" />
+                <use href="#fin" x="92" y="117.2" />
+                <use href="#fin" x="101" y="113.4" />
+                <use href="#fin" x="110" y="109.6" />
+                <use href="#fin" x="119" y="105.8" />
+                <use href="#fin" x="128" y="102" />
+                <use href="#fin" x="137" y="98.2" />
+                <use href="#fin" x="146" y="94.4" />
+                <use href="#fin" x="155" y="90.6" />
+                <use href="#fin" x="164" y="86.80000000000001" />
+                <use href="#fin" x="173" y="83" />
+                <use href="#fin" x="182" y="79.2" />
+                <use href="#fin" x="191" y="75.4" />
+                <use href="#fin" x="200" y="71.6" />
+                <use href="#fin" x="209" y="67.80000000000001" />
+                <use href="#fin" x="218" y="64" />
+                <use href="#fin" x="227" y="60.2" />
+              </g>
+              <g>
+                <use href="#bolt" x="48" y="123" />
+                <use href="#bolt" x="236" y="46" />
+                <use href="#bolt" x="425" y="145" />
+                <use href="#bolt" x="237" y="222" />
+                <use href="#bolt" x="35" y="141" />
+                <use href="#bolt" x="208" y="254" />
+              </g>
+              <path d="m73 150 112 59v18L73 168Z" fill="#183936" />
+              <text
+                transform="matrix(1 .53 0 1 87 171)"
+                fill="#f8f7ee"
+                font-size="12"
+                letter-spacing="2.3"
+                font-family="Consolas,monospace"
+                font-weight="bold"
+              >
+                CM551
+              </text>
+              <use href="#socket" x="255" y="234" />
+              <use href="#socket" x="341" y="198" />
+              <g stroke-width="2.8" stroke-linejoin="round" fill="none">
+                <path stroke="#116963" d="M297 239 354 269H493" />
+                <path stroke="#d74b24" d="M386 201 418 218H437V225H451V232H464V239H476V246H493" />
+              </g>
+              <g fill="#fff5e4" stroke-width="2.25">
+                <circle stroke="#d74b24" cx="386" cy="201" r="4" />
+                <circle stroke="#116963" cx="297" cy="239" r="4" />
+              </g>
+              <g
+                font-family="Consolas, monospace"
+                font-weight="bold"
+                font-size="12"
+                letter-spacing="1.4"
+              >
+                <text x="492" y="208" fill="#bd3b1d" text-anchor="end">TIMING</text>
+                <text x="492" y="288" fill="#165a53" text-anchor="end">FUEL</text>
+              </g>
+            </g>
+            <g fill="none" stroke="#647870" stroke-width="1.1">
+              <path d="M65 76H137L182 101" />
+              <circle cx="182" cy="101" r="3" fill="#faf8f1" />
+              <path d="m263 210-2 76-28 15h-63" />
+              <circle cx="263" cy="210" r="3" fill="#faf8f1" />
+            </g>
+            <g font-family="Consolas,monospace" font-size="12" letter-spacing="1.45" fill="#405b52">
+              <text x="65" y="68">ECM</text>
+              <text x="170" y="318">TO VP44</text>
+            </g>
+          </svg>
+          <figcaption>Engine controller &nbsp; / &nbsp; signal illustration</figcaption>
+        </figure>
+      </section>
+      <section class="scope" id="trace" aria-labelledby="chartTitle">
+        <div class="titlebar">
+          <div>
+            <div class="label">01 &nbsp;/&nbsp; 28 pump commands</div>
+            <h2 id="chartTitle">Timing under a fuel cap</h2>
+          </div>
+          <div class="tabs" role="group" aria-label="Comparison">
+            <button id="drive" aria-pressed="true">Truck vs. replay</button
+            ><button id="test" aria-pressed="false">Hold correction fixed</button>
+          </div>
+        </div>
+        <div class="keys">
+          <span class="hot"><i></i><span id="key1">Truck recording</span></span
+          ><span class="cool"><i></i><span id="key2">SW4 replay</span></span>
+        </div>
+        <div class="chartgrid">
+          <div class="plot">
+            <div class="axis">Change in timing command (°)</div>
+            <svg
+              id="chart"
+              role="img"
+              aria-label="Timing change over 206 milliseconds, compared at 28 packets. Use the slider to inspect each value."
+            ></svg>
+            <div class="rail">
+              <button id="play" aria-label="Play the packet sequence">▶</button
+              ><button id="prev" aria-label="Previous packet">‹</button
+              ><input
+                type="range"
+                min="0"
+                max="27"
+                value="27"
+                id="frame"
+                aria-label="Selected packet"
+              /><button id="next" aria-label="Next packet">›</button><span id="stamp"></span>
+            </div>
+          </div>
+          <div class="panel" aria-live="polite">
+            <div class="label" id="boxKey">Truck timing change</div>
+            <div class="headline hot" id="delta"></div>
+            <div class="line">
+              <span class="sm" id="other">Replay change</span><b id="second" class="cool"></b>
+            </div>
+            <div class="line">
+              <span class="sm" id="fuelLabel">Recorded fuel</span><b id="fuel"></b>
+            </div>
+            <div class="line"><span class="sm">Simulated load</span><b id="load"></b></div>
+            <div class="line">
+              <span class="sm" id="corrLabel">Correction</span><b id="correction"></b>
+            </div>
+            <small id="age"></small>
+          </div>
+        </div>
+        <p id="chartNote"></p>
+        <div class="trace-actions">
+          <button type="button" id="exportTrace">Download 28 packets as CSV</button>
+          <a href="#method">How the replay works ↓</a>
+        </div>
+      </section>
+      <section id="method" class="bodyblock">
+        <div class="label eyebrow"><span class="id">02</span> The mechanism</div>
+        <h2>One request, two paths</h2>
+        <p>
+          The engine control module sends the VP44 pump both a fuel command and a timing command. In
+          the replay, fuel reaches its output limit first. The timing calculation can still see the
+          higher load inside the controller.
+        </p>
+        <div class="chain">
+          <div class="stage">
+            <div class="label eyebrow">Internal load &nbsp; / &nbsp; simulated</div>
+            <strong>2,206 → 2,923</strong>
+            <p>
+              A rising synthetic pedal input drives the selected load higher. The road log lacks the
+              original pedal samples.
+            </p>
+          </div>
+          <div class="stage">
+            <div class="label eyebrow">Fuel word &nbsp; / &nbsp; recorded</div>
+            <strong>4,087 → 4,087</strong>
+            <p>
+              The truck sends the same fuel value in every packet. The simulator reproduces all 28
+              values.
+            </p>
+          </div>
+          <div class="stage">
+            <div class="label accent">Correction &nbsp; / &nbsp; simulated</div>
+            <strong>2,306 → 1,725</strong>
+            <p>
+              The higher load moves the lookup along a falling section of table 8017. The smaller
+              correction pulls timing down.
+            </p>
+          </div>
+        </div>
+        <div class="callout">
+          <p>
+            <b>The decisive control.</b> In a separate constant-speed replay, I kept the request
+            ramp and held the correction at its first value. The 585-count timing drop disappeared.
+            <a id="tryTest" href="#trace">Compare those two runs.</a>
+          </p>
+        </div>
+      </section>
+      <section id="interrupt" class="bodyblock two">
+        <div>
+          <div class="label eyebrow"><span class="id">03</span> Interrupt timing</div>
+          <h2>One instruction decides which value goes out</h2>
+          <p>
+            I checked every possible message arrival between instructions in two scheduler calls.
+            The interrupt reads the previous timing word until the controller stores the new one.
+          </p>
+          <p class="sensor">
+            Move the arrival across instruction 591. The two numbers on the bar are simulated timing
+            words. Both cases keep fuel at 4,087.
+          </p>
+        </div>
+        <div class="rig">
+          <div class="row">
+            <span class="label eyebrow">CPU32 &nbsp; / &nbsp; replay</span>
+            <div class="tabs" role="group" aria-label="Interrupt example">
+              <button id="case0">Packet 7</button><button id="case1">Packet 10</button>
+            </div>
+          </div>
+          <div class="band">
+            <span id="leftBand"></span><span id="rightBand"></span><i id="needle"></i>
+          </div>
+          <input
+            id="position"
+            type="range"
+            min="0"
+            value="590"
+            aria-label="Completed instructions at arrival"
+          />
+          <div class="row">
+            <span id="completed" class="mono sm"></span><span class="muted sm" id="extent"></span>
+          </div>
+          <div class="jump">
+            <button id="before">Before store</button><button id="after">After store</button
+            ><button id="masked">Masked</button>
+          </div>
+          <div class="row">
+            <strong id="output"></strong><span class="label eyebrow" id="which"></span>
+          </div>
+          <p class="sm" id="detail" aria-live="polite"></p>
+        </div>
+      </section>
+      <section id="holdout" class="bodyblock two">
+        <div>
+          <div class="label eyebrow"><span class="id">04</span> Second drive</div>
+          <h2>Would it work on the way home?</h2>
+          <p>
+            I estimated how often timing could update from the first drive. The return test uses
+            only earlier changes to align the clock. It predicts when timing should hold, without
+            trying to predict the next value.
+          </p>
+          <p class="sensor">
+            Try a wider margin near an update. The test makes fewer predictions because it leaves
+            uncertain intervals out. The nominal period is a control applied directly to the
+            adapter’s clock.
+          </p>
+        </div>
+        <div class="rig" id="sensitivity">
+          <div class="row">
+            <span class="label eyebrow">Boundary margin</span><span id="mvalue" class="mono"></span>
+          </div>
+          <input
+            type="range"
+            min="0"
+            max="100"
+            value="50"
+            id="margin"
+            aria-label="Boundary margin in hundredths of a millisecond"
+          />
+          <div class="row sm muted"><span>0 ms</span><span>1 ms</span></div>
+          <div class="metrics" aria-live="polite">
+            <div>
+              <div class="row"><b>Measured period</b><span class="mono sm">19.9476 ms</span></div>
+              <div class="gauge"><span id="measuredRate"></span></div>
+              <p id="measuredScore"></p>
+            </div>
+            <div>
+              <div class="row"><b>Nominal control</b><span class="mono sm">19.968 ms</span></div>
+              <div class="gauge"><span id="controlRate"></span></div>
+              <p id="controlScore"></p>
+            </div>
+          </div>
+          <p class="sm" id="coverage"></p>
+        </div>
+      </section>
+      <section id="evidence" class="method bodyblock">
+        <div>
+          <div class="label eyebrow"><span class="id">05</span> Validation</div>
+          <h2>What survived testing?</h2>
+          <p>
+            The comparison covers isolated execution paths and two drives. The command scale tells
+            us what the controller requested. Measuring injection angle would require a physical
+            observation.
+          </p>
+        </div>
+        <div class="find">
+          <div>
+            <h3>Two processors agreed</h3>
+            <p>
+              Unicorn and mc683xx followed the same application startup paths for the factory and
+              SW4 images. For SW4 I compared 2,091 states across 1,196 interrupt returns. The models
+              share assumptions about external signals.
+            </p>
+          </div>
+          <div>
+            <h3>The margin changes the conclusion</h3>
+            <p>
+              On the return drive, the model flagged 10,547 intervals in which timing should stay
+              constant and missed 215. Excluding a 1 ms margin at each update boundary left 7,605
+              predictions with zero contradictions. That drive never reached the first drive’s fuel
+              ceiling.
+            </p>
+          </div>
+          <div>
+            <h3>One crank model failed</h3>
+            <p>
+              Passing a doubled tooth interval through unchanged predicted 363–389 samples below 770
+              RPM in a 1,127-sample idle segment. The truck had zero. I excluded that model from the
+              default replay. How the hardware handles the gap remains open.
+            </p>
+          </div>
+        </div>
+      </section>
+      <section class="bodyblock two" id="code">
+        <div>
+          <div class="label eyebrow"><span class="id">06</span> Reproduce the method</div>
+          <h2>Try the comparison</h2>
+          <p>
+            The package includes the 28-packet excerpt, derived timing intervals and an original
+            program for two emulators. Running the program lets you test how an interrupt mask
+            changes which value a reader sees.
+          </p>
+          <div class="links download-links">
+            <a class="action" href="https://github.com/Bender1011001/cm551-calibration-lab/tree/main/replay">Get the source</a>
+            <a href="https://github.com/Bender1011001/cm551-calibration-lab/blob/main/replay/METHOD.md">Read the method</a>
+          </div>
+          <h3>Have a CM551 ROM?</h3>
+          <p>
+            Use the local viewer with a J90268.04 or matching SW4 application. Pin a steady pedal
+            run, then try the ramp and compare fuel, timing and load. Pump feedback is modeled.
+            Without a matching configuration file, the viewer uses zeros. See the <a href="https://github.com/Bender1011001/cm551-calibration-lab/blob/main/replay/FIRMWARE.md">desktop viewer guide</a>.
+          </p>
+        </div>
+        <div>
+          <h3>Run the checks locally</h3>
+          <pre><code>cd replay
+python review.py
+python cadence.py
+python -m unittest -v
+python -m pip install -r requirements.txt
+python cores.py
+python firmware.py --gui</code></pre>
+          <p class="sm">
+            The checks above the install step use Python 3.13 alone. The paired CPU demo runs an
+            original synthetic program. The desktop viewer runs your own supported CM551 application.
+          </p>
+        </div>
+      </section>
+      <section class="bodyblock two">
+        <div>
+          <div class="label eyebrow">Project role</div>
+          <h2>Built around my truck</h2>
+        </div>
+        <p>
+          I chose the investigation, captured both drives, supplied the hardware context and asked
+          how closely the simulator matches real operation. I used AI assistance for implementation,
+          analysis and review. The work combines firmware tracing, CAN data, Python test automation
+          and emulator integration.
+        </p>
+      </section>
+    </main>
+    <footer>
+      <span>Andrew &nbsp; / &nbsp; CM551 command replay</span><a href="#top">Back to top ↑</a>
+    </footer>
+    <noscript
+      >This case study uses local JavaScript to display recorded data. Read the companion PDF for a
+      <a href="https://bender1011001.github.io/cm551-calibration-lab/CM551-case-study.pdf">static version</a>.</noscript
+    >
+    <script type="application/json" id="trace-data">
+      {"version":1,"packets":[{"ms":0,"recorded":2637,"fuel":4087,"simulated":2637,"load":2206,"correction":2306,"load_age":0,"active":2637,"held":2637,"test_load":2197,"test_correction":2308,"test_converted":4677,"held_correction":2308},{"ms":8,"recorded":2619,"fuel":4087,"simulated":2598,"load":2255,"correction":2268,"load_age":0,"active":2613,"held":2637,"test_load":2240,"test_correction":2283,"test_converted":4840,"held_correction":2308},{"ms":15,"recorded":2619,"fuel":4087,"simulated":2598,"load":2255,"correction":2268,"load_age":0,"active":2613,"held":2637,"test_load":2240,"test_correction":2283,"test_converted":4840,"held_correction":2308},{"ms":23,"recorded":2619,"fuel":4087,"simulated":2598,"load":2255,"correction":2268,"load_age":4,"active":2613,"held":2637,"test_load":2240,"test_correction":2283,"test_converted":5050,"held_correction":2308},{"ms":31,"recorded":2580,"fuel":4087,"simulated":2562,"load":2301,"correction":2233,"load_age":0,"active":2574,"held":2637,"test_load":2288,"test_correction":2244,"test_converted":5050,"held_correction":2308},{"ms":38,"recorded":2580,"fuel":4087,"simulated":2562,"load":2301,"correction":2233,"load_age":0,"active":2574,"held":2637,"test_load":2288,"test_correction":2244,"test_converted":5050,"held_correction":2308},{"ms":46,"recorded":2580,"fuel":4087,"simulated":2517,"load":2352,"correction":2188,"load_age":0,"active":2574,"held":2637,"test_load":2288,"test_correction":2244,"test_converted":5278,"held_correction":2308},{"ms":53,"recorded":2544,"fuel":4087,"simulated":2517,"load":2352,"correction":2188,"load_age":0,"active":2532,"held":2637,"test_load":2340,"test_correction":2202,"test_converted":5278,"held_correction":2308},{"ms":61,"recorded":2544,"fuel":4087,"simulated":2517,"load":2352,"correction":2188,"load_age":4,"active":2532,"held":2637,"test_load":2340,"test_correction":2202,"test_converted":5278,"held_correction":2308},{"ms":69,"recorded":2496,"fuel":4087,"simulated":2478,"load":2409,"correction":2149,"load_age":0,"active":2487,"held":2637,"test_load":2396,"test_correction":2156,"test_converted":5415,"held_correction":2308},{"ms":77,"recorded":2496,"fuel":4087,"simulated":2478,"load":2409,"correction":2149,"load_age":0,"active":2487,"held":2637,"test_load":2396,"test_correction":2156,"test_converted":5415,"held_correction":2308},{"ms":84,"recorded":2496,"fuel":4087,"simulated":2478,"load":2409,"correction":2149,"load_age":4,"active":2487,"held":2637,"test_load":2396,"test_correction":2156,"test_converted":5519,"held_correction":2308},{"ms":92,"recorded":2454,"fuel":4087,"simulated":2430,"load":2464,"correction":2099,"load_age":0,"active":2436,"held":2637,"test_load":2456,"test_correction":2107,"test_converted":5519,"held_correction":2308},{"ms":99,"recorded":2454,"fuel":4087,"simulated":2430,"load":2464,"correction":2099,"load_age":0,"active":2436,"held":2637,"test_load":2456,"test_correction":2107,"test_converted":5519,"held_correction":2308},{"ms":107,"recorded":2394,"fuel":4087,"simulated":2373,"load":2530,"correction":2044,"load_age":0,"active":2385,"held":2637,"test_load":2519,"test_correction":2055,"test_converted":5629,"held_correction":2308},{"ms":115,"recorded":2394,"fuel":4087,"simulated":2373,"load":2530,"correction":2044,"load_age":0,"active":2385,"held":2637,"test_load":2519,"test_correction":2055,"test_converted":5629,"held_correction":2308},{"ms":122,"recorded":2394,"fuel":4087,"simulated":2373,"load":2530,"correction":2044,"load_age":4,"active":2385,"held":2637,"test_load":2519,"test_correction":2055,"test_converted":5748,"held_correction":2308},{"ms":130,"recorded":2325,"fuel":4087,"simulated":2328,"load":2591,"correction":1998,"load_age":0,"active":2328,"held":2637,"test_load":2588,"test_correction":1999,"test_converted":5748,"held_correction":2308},{"ms":138,"recorded":2325,"fuel":4087,"simulated":2328,"load":2591,"correction":1998,"load_age":0,"active":2328,"held":2637,"test_load":2588,"test_correction":1999,"test_converted":5748,"held_correction":2308},{"ms":145,"recorded":2325,"fuel":4087,"simulated":2328,"load":2591,"correction":1998,"load_age":4,"active":2328,"held":2637,"test_load":2588,"test_correction":1999,"test_converted":5880,"held_correction":2308},{"ms":153,"recorded":2259,"fuel":4087,"simulated":2265,"load":2668,"correction":1935,"load_age":0,"active":2268,"held":2637,"test_load":2664,"test_correction":1937,"test_converted":5880,"held_correction":2308},{"ms":160,"recorded":2259,"fuel":4087,"simulated":2265,"load":2668,"correction":1935,"load_age":0,"active":2268,"held":2637,"test_load":2664,"test_correction":1937,"test_converted":5880,"held_correction":2308},{"ms":168,"recorded":2175,"fuel":4087,"simulated":2211,"load":2737,"correction":1880,"load_age":0,"active":2199,"held":2637,"test_load":2745,"test_correction":1870,"test_converted":6021,"held_correction":2308},{"ms":176,"recorded":2175,"fuel":4087,"simulated":2211,"load":2737,"correction":1880,"load_age":0,"active":2199,"held":2637,"test_load":2745,"test_correction":1870,"test_converted":6021,"held_correction":2308},{"ms":183,"recorded":2175,"fuel":4087,"simulated":2211,"load":2737,"correction":1880,"load_age":4,"active":2199,"held":2637,"test_load":2745,"test_correction":1870,"test_converted":6178,"held_correction":2308},{"ms":191,"recorded":2079,"fuel":4087,"simulated":2133,"load":2829,"correction":1803,"load_age":0,"active":2127,"held":2637,"test_load":2835,"test_correction":1797,"test_converted":6178,"held_correction":2308},{"ms":199,"recorded":2079,"fuel":4087,"simulated":2133,"load":2829,"correction":1803,"load_age":0,"active":2127,"held":2637,"test_load":2835,"test_correction":1797,"test_converted":6178,"held_correction":2308},{"ms":206,"recorded":2037,"fuel":4087,"simulated":2055,"load":2923,"correction":1725,"load_age":0,"active":2052,"held":2637,"test_load":2928,"test_correction":1721,"test_converted":6340,"held_correction":2308}],"summary":{"returns":1196,"states":2091,"variants":10,"eligible":29135,"strict":10547,"misses":215,"margin":7605,"margin_misses":0,"idle_n":1127,"idle_low":0,"gap_low":363,"gap_high":389,"alignments":4200,"home_ceiling":0},"arrivals":[{"packet":7,"positions":871,"threshold":591,"old":2562,"new":2517,"previous":2580,"observed":2580,"blocked":136,"resumed":144},{"packet":10,"positions":1317,"threshold":591,"old":2517,"new":2478,"previous":2544,"observed":2496,"blocked":136,"resumed":144}]}
+    </script>
+    <script type="application/json" id="change-data">
+      [12711,0,0,28423,0,0,4710,0,0,1260,-19,-19,20,-19,-18,-19,-19,-18,-19,18,-18,-18,-18,-18,-18,-18,-18,-18,-17,18,-18,-17,-17,-18,-17,17,-18,17,-17,17,-17,-17,-17,17,-17,-17,-17,-16,-17,-17,17,-17,-17,-17,-17,-17,-17,17,-17,-17,17,-18,-17,17,18,17,-18,-18,-17,18,-18,-18,-19,-18,19,-19,-19,-19,20,-19,571,-19,-19,20,-19,-19,-19,-18,-19,19,-19,-19,-19,-19,19,-19,-19,-19,-19,-19,-19,-19,-18,-19,-18,-18,18,-18,-18,-17,-17,-18,-17,-17,17,-16,-17,-17,-17,-16,17,17,16,17,-17,16,17,16,-17,-16,-17,-16,16,-17,-16,-16,-16,16,-16,-16,16,-16,16,16,15,-16,16,16,16,16,-16,-16,16,-16,16,16,16,16,16,-16,16,16,16,-15,16,16,-16,16,-16,15,-16,16,16,-16,-16,-16,16,16,16,-16,16,16,16,-17,-16,16,-16,16,16,-16,-16,16,16,-16,-16,-15,-16,16,15,-16,16,-15,16,15,16,16,15,16,15,16,15,16,15,16,16,15,16,15,-16,15,16,15,16,15,16,-15,15,16,-15,15,16,15,15,16,-15,15,16,15,15,-16,-15,-16,15,-16,-15,-16,16,-16,-16,-15,16,16,-16,16,16,16,16,16,16,16,-16,16,-16,-16,-15,16,16,-16,-15,-16,-15,16,-16,15,16,15,-16,15,16,-15,15,-16,-15,16,15,15,16,15,16,15,15,16,15,16,15,15,16,15,16,15,15,-16,15,16,15,-16,15,16,15,15,16,15,-15,16,-15,15,15,16,-15,15,15,15,15,16,15,15,-15,15,15,15,15,15,15,16,15,15,-15,-15,15,15,15,16,15,15,15,15,15,-15,15,16,15,-15,15,-15,-15,15,15,15,-15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,-15,15,15,15,-15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,16,-15,15,15,15,15,15,15,15,15,16,15,15,-15,15,-15,15,15,16,15,15,15,15,-15,-15,15,16,15,15,-15,15,-15,-16,15,15,15,-15,16,15,15,16,15,15,16,-15,15,16,15,15,16,-15,15,16,-15,16,15,15,16,15,16,15,15,16,15,16,15,16,15,15,16,15,-16,15,16,15,16,-15,16,15,16,16,15,16,15,16,16,15,16,15,16,-16,-15,16,-16,-16,-15,-16,17,-16,-16,-16,-17,-16,17,-16,-17,-17,-17,-17,17,-17,-17,18,-17,17,18,17,17,-17,17,-17,-16,-17,16,-17,-16,-17,16,16,17,-16,17,-16,-16,17,16,-17,-17,-17,-17,17,-17,17,-17,-17,-17,-18,17,18,-17,-18,-17,-18,17,-18,18,17,-18,18,17,18,-18,18,-18,18,17,18,18,-18,18,18,18,-18,-18,-18,19,18,18,18,-18,-18,18,-19,-18,18,19,-18,18,-18,19,18,-18,-18,19,-18,-18,18,18,-18,19,-18,-18,18,-18,18,-18,18,-18,19,18,-18,18,18,18,18,-18,18,-18,-18,-19,18,-19,-18,-19,-19,-19,-19,-19,20,-19,-19,20,19,19,20,-19,19,-19,-19,-19,-19,19,-19,18,-19,-18,19,-18,18,-19,18,18,19,18,18,-19,18,-19,-18,-19,-19,18,-19,-19,-19,-18,19,-19,19,-18,-19,-19,18,18,-19,-18,-18,18,-18,-18,18,-18,-18,18,18,18,18,18,18,17,18,18,18,18,18,-18,18,-17,-18,-18,-17,18,17,-18,-17,17,-18,-17,-17,18,-17,17,-17,17,-17,17,17,17,17,-17,17,-17,-17,17,-16,-17,17,-17,16,17,-16,-17,-16,-17,-16,17,-16,-17,16,-16,17,16,16,-16,17,-16,16,-16,-16,16,-16,16,17,-16,-16,15,16,0,0,-16,16,15,-16,16,16,15,-16,15,-16,16,15,16,-15,16,16,15,16,15,-16,15,16,15,16,-16,15,15,16,-15,16,15,15,-16,15,15,-16,15,-15,15,15,15,16,15,15,15,15,15,16,-15,15,16,-15,15,-16,15,16,15,15,-16,15,-16,-15,15,15,-16,15,15,16,15,15,15,16,15,15,-15,16,15,15,15,15,15,16,15,15,15,15,15,16,15,15,15,15,15,16,15,15,15,15,15,16,15,15,15,15,15,16,15,15,15,15,16,-15,-15,-15,16,15,15,15,16,-15,-15,-15,16,-15,15,15,16,15,15,15,-16,15,-15,-15,-16,15,15,15,16,15,15,15,16,15,15,16,15,-15,16,15,15,16,15,-15,-16,-15,16,15,16,15,15,16,-15,16,15,16,15,16,15,16,15,-16,-15,-16,16,15,16,15,16,15,-16,-16,-15,16,16,15,16,16,15,-16,16,15,16,16,-15,16,16,15,16,16,15,-16,15,-16,16,-16,-15,16,16,15,-16,16,16,-15,16,-16,-16,16,16,-16,16,16,16,16,16,16,16,16,16,16,16,-16,16,-16,-16,-16,-16,16,16,-16,16,16,16,-16,16,16,16,16,17,-16,16,16,16,16,16,-17,-16,16,-16,16,17,-16,-16,16,-17,-16,-16,16,16,-17,16,-16,16,16,-16,17,16,16,16,16,-16,-16,16,16,16,-16,-16,16,-16,15,-16,-16,-15,16,15,-16,-15,15,16,15,16,15,16,-15,-16,-16,-16,16,-16,-16,-16,-16,17,-16,-17,-16,-17,-16,17,-17,-16,17,-16,-16,16,-17,-16,-16,-15,16,-16,-16,-15,16,-15,-16,15,16,15,15,16,15,16,-16,-15,16,-15,16,-16,-15,-16,-16,15,-16,-16,-15,16,16,-15,16,-16,15,-16,-15,15,16,15,-16,15,16,15,-15,-16,-15,15,15,16,15,15,15,15,16,15,-15,-15,16,15,15,15,-16,15,15,16,15,15,16,-15,-16,-15,15,16,15,16,15,15,16,-15,15,16,15,-15,16,15,15,15,-15,16,15,15,15,15,15,16,15,15,15,15,16,15,15,15,-15,16,15,15,15,15,16,15,15,15,16,15,15,15,16,15,15,15,16,15,15,15,-15,16,15,15,-15,15,15,15,-15,15,15,15,15,15,15,15,15,15,15,15,15,-15,15,-15,-15,15,15,15,15,15,15,-15,15,15,15,15,-15,15,14,15,15,15,15,15,15,15,14,15,15,-15,15,15,14,15,15,15,15,-14,15,15,15,14,15,15,-14,15,-15,-14,-15,15,14,15,15,15,14,15,15,15,14,15,15,-15,-14,15,15,14,15,15,15,14,15,15,15,14,-15,-15,14,-15,14,15,15,-14,-15,15,-14,15,14,15,14,15,15,14,15,14,15,15,-14,15,15,14,-15,15,15,-15,-15,15,15,-15,15,15,15,15,-15,15,15,-16,15,-15,15,16,-15,-16,15,16,-15,16,-15,16,-16,-16,-16,16,16,-16,-16,-17,-16,16,17,-17,16,17,16,-16,17,16,-16,-17,-16,16,-16,16,-15,-16,16,16,16,15,16,16,-16,-16,-17,-16,16,-17,-17,-17,-17,-17,-17,18,-17,-18,-18,-18,-18,-18,-18,-18,-19,18,18,19,18,18,19,-18,18,19,18,18,-19,18,18,-19,-18,-19,-19,-19,-19,-19,-19,40,-19,3263,-19,20,-19,-19,19,-19,-19,-18,-19,19,-19,-18,-19,-19,-18,-19,18,19,18,-18,-18,-18,-18,-18,-17,-18,17,-17,-17,18,-17,-17,-17,-17,17,-17,-17,-17,16,-17,16,-17,-16,-16,-16,17,-15,-16,-16,-16,16,-16,15,-16,-15,16,-15,-15,-16,15,15,16,-15,15,-15,15,15,15,-15,15,15,15,-15,-14,-15,15,-14,-14,-15,14,-14,-14,14,-14,14,-14,14,14,14,14,14,14,14,14,13,-14,14,14,-14,14,14,14,13,-14,-14,13,-14,13,14,-13,-14,13,-13,-13,14,-13,13,13,-13,13,13,-13,-12,13,13,13,12,-13,13,-13,12,13,12,-13,13,12,-13,12,13,12,-12,-13,12,-13,-12,12,-12,13,-12,12,12,-12,12,-12,-12,12,12,12,-12,-12,12,12,12,-12,-12,11,-12,12,-11,12,-11,-12,11,-12,11,-12,-11,11,-11,12,-11,11,-11,11,-11,-11,12,-11,11,11,11,-11,11,-10,-11,11,-11,11,-11,11,-10,11,-11,11,10,11,-11,-10,11,-11,10,-11,10,-11,10,-11,10,-10,11,-10,10,-11,10,-10,10,-11,10,-10,10,-10,10,-10,10,-10,10,-10,10,-10,10,-10,9,-10,10,-10,9,-10,10,-10,9,10,10,-9,10,-10,9,-10,9,10,10,-9,10,-9,10,9,10,-9,10,9,-10,9,10,9,-10,9,-9,10,-9,9,-10,9,-9,9,10,-9,9,-9,9,-9,10,-9,9,-9,9,-9,9,9,-9,9,-8,9,-9,9,-9,9,8,-9,9,-8,9,-9,8,9,-9,8,-9,8,-9,8,9,-8,9,-8,9,-8,8,9,-8,9,-8,8,9,-8,8,-9,8,-9,8,8,-9,8,-8,9,-8,8,8,-9,8,-8,9,8,-8,8,-8,9,8,-8,8,-8,8,8,-8,8,-8,8,-8,8,8,-8,8,-8,8,8,-8,8,8,-7,8,-8,8,8,-7,8,-8,8,7,-8,8,-8,7,8,-8,7,8,-7,8,-8,7,8,-8,7,-8,7,8,-7,8,7,-8,7,-8,7,8,-7,8,7,-8,7,-8,7,7,-8,7,7,-8,7,8,-7,7,-7,8,7,-7,8,7,-7,7,7,-8,7,-7,7,7,-8,7,7,-7,7,7,-7,8,-7,7,7,-7,7,7,-7,7,7,-7,7,7,-7,7,7,-7,7,-7,7,7,-7,7,7,-7,7,7,-7,7,7,-7,7,7,-6,7,7,-7,7,7,-7,7,6,-7,7,-7,7,6,-7,7,7,-6,7,7,-7,6,7,-7,7,6,-7,7,6,-7,7,6,-7,7,6,-7,7,6,-7,6,7,-7,6,7,-6,7,7,-6,7,6,-7,6,7,-7,6,7,-6,7,6,7,-6,7,6,-7,6,7,-6,7,6,-6,7,6,-7,6,7,-6,7,6,-7,6,7,-6,7,6,-6,7,6,-7,6,7,-6,7,6,-7,7,6,-7,6,7,-6,7,7,-6,7,7,-6,7,7,-7,7,6,-7,7,7,-7,7,7,-7,7,7,-8,7,7,-7,7,-8,7,7,-7,8,7,-8,7,7,-8,7,-8,8,7,-8,7,-8,8,8,-7,8,8,-8,8,-8,8,8,-8,8,-8,8,-8,8,9,-8,8,-9,8,8,-9,8,-9,8,-9,9,8,-9,9,-9,8,-9,9,-9,9,9,-9,9,-10,9,-9,10,-9,9,-10,9,-10,9,-10,10,-10,9,-10,10,-10,10,-10,10,-11,10,-10,11,-10,11,-10,11,-10,11,-11,11,-11,11,-11,-11,11,-12,11,-11,12,-12,-11,12,-12,12,-12,-12,12,-12,13,-12,-12,13,-12,-12,12,-12,12,-11,12,-11,-12,11,-11,11,-11,11,11,10,-11,-11,11,-10,11,-11,11,-11,12,-11,-12,11,-12,12,-12,12,-12,-12,12,-11,12,-12,11,12,-11,11,-12,11,-11,-11,11,-11,12,-11,11,-11,11,12,-11,11,-12,11,-11,12,-11,-12,11,-11,12,-11,11,-12,-11,11,-11,11,-11,11,-11,11,-11,11,11,-11,11,-11,11,11,11,-11,-11,10,-11,11,-11,11,-11,11,-11,11,-11,-10,11,11,11,-11,10,-11,11,-11,10,-11,11,-10,-11,11,-10,11,-11,10,-11,11,-10,11,-11,10,-11,11,-10,-11,10,-11,10,-11,10,-11,10,-11,10,-11,10,-10,11,10,11,10,11,-10,10,-11,-10,10,-11,10,-11,10,-10,11,-10,10,-11,10,-11,10,-10,11,-10,10,-10,11,-10,10,-10,11,-10,10,-10,10,11,10,-10,10,10,-10,11,-10,10,-10,10,10,10,-10,11,-10,10,-10,10,-10,10,-11,10,-10,10,-10,10,-10,10,-10,10,-10,10,-10,10,-10,9,-10,10,-10,10,-10,10,-10,10,-10,10,10,10,-9,10,-10,10,-10,10,-10,10,-10,9,-10,10,-10,10,-10,9,-10,10,-10,10,-9,10,10,10,9,-10,10,-10,9,10,10,-9,10,-10,9,-10,10,-9,10,-9,10,-10,9,-10,10,-9,10,-10,9,-10,9,-10,10,9,-10,9,-10,9,-10,9,-10,10,-9,10,-9,10,-9,10,9,10,-9,10,-9,9,-10,9,10,-9,10,-9,10,-9,10,-9,9,-10,9,-10,9,-9,10,9,10,9,-9,10,-9,10,-9,9,-10,9,-9,10,9,9,-10,9,-9,10,9,-9,9,-10,9,-9,9,-10,9,-9,9,-10,9,9,-9,9,-10,9,9,9,-10,9,-9,9,-9,10,9,9,9,-9,10,-9,9,-9,9,-9,10,-9,9,9,-9,9,-9,9,-9,9,-9,9,10,9,9,-9,9,-9,9,-9,9,-9,9,-9,9,9,-9,9,-9,9,9,9,-9,9,-9,9,9,-9,9,-9,9,-9,9,-9,9,9,-9,9,-9,9,-9,9,-9,9,-9,9,9,-9,9,-8,9,-9,9,-9,9,9,9,9,-9,8,-9,9,-9,9,9,8,9,-9,9,-9,9,9,8,9,-9,9,-9,9,8,9,-9,9,9,-8,9,-9,9,-9,8,9,-9,9,-8,9,-9,9,-8,9,9,-9,8,-9,9,-8,9,9,-9,8,-9,9,-8,9,-9,9,8,-9,9,8,9,9,8,9,-9,9,-8,9,-9,8,9,9,8,-9,8,-9,9,-8,9,9,-8,9,8,9,8,9,9,-8,9,-8,9,-9,8,9,8,9,-8,9,-8,9,9,-8,9,-8,9,-8,9,8,-9,8,-9,8,9,8,9,-8,9,8,9,-8,9,9,8,8,-9,8,9,8,9,-8,9,-8,9,8,8,9,-8,9,8,9,8,-8,9,-8,9,-8,8,9,-8,9,-8,9,8,-8,9,-8,8,-9,8,9,-8,8,-9,8,-8,9,8,-9,8,-8,9,8,-8,9,-8,8,-9,8,9,-8,8,-8,9,8,8,9,-8,8,-9,8,8,-9,8,-8,8,9,-8,8,-9,8,-8,8,9,8,8,-8,9,8,8,8,-9,8,-8,8,8,-9,8,-8,8,8,9,8,-8,8,8,8,9,-8,8,8,-8,8,-8,9,8,8,8,-8,8,9,8,8,-8,8,8,9,8,-8,8,8,8,8,-9,8,-8,8,8,8,8,-8,8,-9,8,8,-8,8,-8,8,8,-8,8,-8,8,8,9,8,-8,8,8,-8,8,-8,8,8,-8,8,8,8,8,-8,8,-8,8,8,-8,8,-8,8,8,-8,8,8,8,8,8,8,-8,8,8,8,8,-8,8,8,-8,8,-8,8,8,-8,8,-8,7,8,-8,8,-8,8,8,-8,8,-8,8,8,-8,8,-8,7,8,-8,8,-8,8,8,-8,8,-8,7,8,-8,8,-8,8,8,-7,8,-8,8,8,-8,7,8,8,8,-8,8,7,-8,8,-8,8,8,-8,7,8,8,8,-8,8,-7,8,8,-8,8,-8,7,8,-8,8,7,-8,8,-8,7,8,-8,8,-7,8,8,-8,8,-7,8,8,-8,7,8,8,8,-7,8,8,-7,8,-8,8,7,-8,8,7,-8,8,-7,8,8,-7,8,-8,7,8,-7,8,8,7,8,8,7,8,-7,8,-8,7,8,-8,7,8,-8,7,-8,8,7,-8,7,-8,8,7,-8,8,7,8,7,-8,8,7,-8,7,8,-7,8,-8,7,8,7,8,7,8,7,-8,8,7,-8,7,-8,7,8,-8,7,8,-7,8,-7,7,8,-7,8,7,-8,7,-8,7,7,-8,7,8,-7,7,-8,7,8,7,8,7,-7,8,7,-8,7,-8,7,8,-7,8,7,8,7,8,7,8,-7,7,8,-7,7,8,7,8,-7,7,8,-7,7,-8,7,7,-7,8,7,7,8,7,-7,8,7,7,7,-8,7,7,-8,7,7,-8,7,-7,8,7,-7,8,7,-7,7,-8,7,7,-8,7,7,-7,8,7,-7,7,-8,7,7,-7,7,8,-7,7,7,-7,8,7,7,7,-7,8,7,-7,7,7,8,7,7,-7,8,7,7,7,7,8,7,-7,7,7,-8,7,-7,7,7,-7,7,8,-7,7,7,7,7,7,-7,8,-7,7,7,-7,7,7,-7,7,8,-7,7,7,-7,7,-8,7,7,-7,8,7,-8,7,8,-7,8,-7,8,8,-8,7,-8,8,8,-8,8,-8,8,8,-8,8,-8,8,9,-8,8,-8,9,8,-8,9,-8,9,-8,9,8,-9,9,-8,9,-9,9,-9,9,9,-9,9,-9,9,-9,9,-10,9,-9,10,-9,10,-10,9,10,-10,10,-10,10,-10,10,-10,10,-10,-11,10,-10,11,-10,11,-11,11,-10,11,-11,11,-12,-11,11,-12,11,-12,11,-12,-12,12,-12,12,-12,-12,13,-12,-13,12,-13,13,-13,-13,12,13,-13,12,-13,12,-12,-11,12,-12,12,12,-11,12,-12,12,-13,-12,12,-13,-12,13,-13,12,13,12,13,-12,-13,12,-12,12,-12,-12,12,12,12,-13,-12,12,-13,-12,13,-12,13,-12,-13,12,-13,-12,12,-13,12,12,-13,12,-12,13,-12,-12,13,-12,-13,12,-13,13,12,13,12,-13,-12,13,12,13,12,-12,13,-12,13,12,-13,12,13,-13,12,-13,12,13,12,-13,12,12,13,-12,13,12,13,12,-13,-12,12,13,-12,12,13,12,-12,-13,12,12,-13,12,-12,13,-12,-13,13,-12,-13,13,13,12,13,-13,12,-13,-12,13,-12,-13,12,-13,13,-12,-13,13,-12,13,13,-12,-13,12,13,13,-12,-12,13,-13,-12,13,-12,13,-13,-12,13,-13,-12,13,-12,13,-12,-13,12,-13,-13,12,13,13,12,13,12,-13,-13,12,13,-13,12,13,13,12,-13,13,12,-13,12,13,-12,13,-12,13,12,13,12,-13,13,12,13,12,-13,-12,13,12,13,12,13,13,12,-13,12,13,13,12,13,-12,13,-12,13,12,13,12,-13,13,12,13,12,13,13,12,13,-12,13,12,13,13,-12,13,-12,13,12,13,12,13,-12,13,13,12,13,-12,13,12,13,12,13,12,13,-12,13,13,12,13,12,-13,12,-13,12,13,12,-13,12,13,12,13,12,13,-13,12,13,12,13,12,13,12,-13,12,13,12,13,-12,13,12,13,-12,13,-12,13,-12,-13,12,-13,-12,13,12,13,12,13,13,-12,12,13,-13,12,13,-12,13,-12,13,12,-13,-13,12,13,12,-13,12,13,-12,-13,12,13,12,-13,12,13,12,13,12,-13,12,13,-12,13,-12,13,12,-13,12,-13,-12,13,-12,-13,12,13,12,-13,12,13,12,-13,13,-12,-13,12,13,12,-13,-13,12,13,12,13,12,13,-12,13,12,13,-12,13,12,13,12,13,13,12,-13,12,13,12,13,-12,13,-13,-12,13,-12,13,13,-12,13,-13,-13,12,13,-13,13,-13,-14,13,-13,-13,14,-13,-13,13,-12,-13,12,-13,12,-12,13,12,12,13,-12,-13,13,-13,-13,13,-13,-13,13,-13,-13,13,-13,-13,13,-13,13,-12,-13,13,-12,-13,13,-13,-12,13,-13,-13,13,13,13,13,13,13,13,13,13,-13,13,13,13,-13,13,13,-13,13,13,13,13,13,13,13,13,13,13,-13,13,13,13,13,13,13,13,-13,13,14,13,13,13,13,-13,13,-14,-13,13,-13,13,13,14,13,13,13,14,13,-13,-13,14,13,13,13,14,13,13,13,13,14,13,13,13,-14,13,13,-14,13,13,14,-13,14,-13,-13,13,14,-13,13,-14,13,13,-14,-13,14,-13,-14,13,-13,-14,13,-14,-13,14,13,-14,13,-13,14,13,-14,-13,14,13,-14,14,-13,14,13,-14,-14,13,-14,13,14,14,-13,-14,14,-13,14,13,14,13,14,14,13,14,13,14,14,-13,-14,14,14,14,-13,14,14,14,14,-13,14,14,-14,-13,-14,14,-14,13,14,-14,14,14,14,13,14,14,-14,14,13,14,14,14,14,-13,14,14,14,14,14,13,-14,14,14,13,14,-14,13,14,-14,13,14,-13,-14,13,14,-14,14,-14,-14,-14,15,-14,-14,14,-14,-14,14,13,-14,14,14,-14,-14,14,14,-13,15,14,14,14,14,14,-14,13,14,14,14,14,-14,14,14,15,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,-14,-14,14,14,-14,-14,15,14,14,14,14,-14,14,-14,14,-14,15,14,14,14,14,-14,14,14,14,14,15,14,14,14,14,-14,14,14,15,14,14,-14,-14,-15,14,14,14,14,-15,-14,14,14,15,14,14,15,-14,-14,15,-15,-14,-15,15,-15,-15,-15,15,-14,-15,14,-14,-13,-14,14,-14,-14,15,-14,-14,-15,15,-14,-15,15,-15,-14,-15,14,-14,-14,-15,14,-14,-14,15,-14,-15,-14,15,15,-14,15,-15,14,-15,14,-14,15,14,15,-14,-15,-15,14,15,-15,15,14,-15,-15,15,-14,15,-15,14,-15,-15,-14,15,15,-14,15,15,15,-15,14,15,15,-15,15,-14,-15,-15,15,-15,-14,15,15,15,-15,-15,15,-15,14,15,15,15,15,15,15,15,15,15,15,-15,15,-15,15,15,15,15,15,15,16,-15,15,-15,-15,-15,15,-15,-15,15,15,15,-15,-16,15,15,15,-15,15,16,15,15,15,15,16,15,15,15,15,16,15,15,15,-16,15,-15,16,15,-16,15,15,16,-15,16,15,16,15,16,-15,16,15,15,16,15,16,-15,-15,16,15,-16,15,16,15,-16,15,16,16,15,16,15,-16,16,15,16,16,15,16,-15,16,15,16,16,15,-16,15,16,16,-16,-15,-16,16,16,16,-15,-16,16,16,-16,-16,16,15,-17,15,16,16,16,-16,16,16,-16,16,-16,15,16,16,16,-16,16,16,16,16,16,16,16,16,16,-16,16,-16,-17,16,-16,16,17,16,16,16,17,-16,-16,16,16,16,-17,16,16,16,-17,-16,-16,17,16,16,-17,-16,16,17,16,16,17,-16,-17,16,-17,-16,17,-16,-17,17,-16,-17,16,-17,16,17,17,-16,-17,17,-16,17,17,-17,17,16,17,-17,17,-17,17,17,-17,17,17,17,17,-17,17,17,17,17,-17,17,18,-17,-17,-17,18,17,-17,-18,17,17,18,-17,18,-17,18,17,-18,-17,-18,18,-17,18,-18,17,18,18,17,-18,18,-18,18,-18,18,18,18,18,-18,-18,18,-18,18,-18,-19,18,-18,18,19,18,-18,19,-18,-18,19,-18,19,-18,-19,-18,19,18,19,-18,19,19,-19,18,-19,19,19,19,19,19,-19,19,-19,-19,19,-19,-19,20,19,-19,20,19,20,-19,20,19,6082,-19,20,-19,18,-19,-18,-17,-18,-17,-17,-16,17,-16,-16,-15,-16,15,-15,-15,-14,15,-14,-14,15,-14,-14,-14,14,15,14,14,-15,-14,15,14,14,-15,14,15,14,-15,14,15,14,-15,14,15,-14,15,-15,-14,-15,15,-15,-15,-15,16,-15,-15,15,15,16,-15,15,-15,15,15,-15,-15,15,-14,15,-15,14,-15,-15,14,15,-14,-14,15,-14,14,15,-14,14,14,14,-14,14,15,14,-14,14,14,-15,14,14,15,-14,14,15,14,-15,14,14,15,14,15,-14,-14,14,15,-14,14,14,-14,14,14,-14,14,14,14,14,-14,14,-14,-14,14,-14,-14,-14,14,-14,-13,14,14,14,14,-14,14,14,14,14,-13,14,14,14,13,-14,14,13,-14,14,13,-14,13,-14,13,-14,-13,14,13,-13,14,13,-13,14,13,13,13,14,-13,13,13,14,13,13,-13,13,13,13,13,14,13,-13,-13,13,-13,13,13,-13,13,13,13,13,13,12,-13,13,13,13,-13,12,13,13,13,12,-13,13,12,-13,13,12,13,13,12,-13,12,13,-12,13,-12,12,13,-12,13,12,12,13,-12,12,13,12,12,-13,12,12,-12,12,-13,12,12,-12,12,12,12,13,-12,12,12,-12,12,-12,12,11,-12,12,12,12,-12,12,12,12,11,-12,12,12,-11,12,-12,12,12,11,12,-12,11,-12,12,11,-12,11,-12,12,-11,12,11,12,11,-12,11,12,-11,12,11,11,-12,-11,12,11,11,-12,11,11,12,-11,11,12,-11,11,-11,11,12,-11,11,11,11,-11,11,-11,11,12,-10,12,-11,10,11,11,-11,11,11,11,-11,-11,11,11,11,-11,10,11,11,11,11,11,11,11,-10,11,11,11,-11,10,-11,11,11,-11,10,-11,11,10,11,-11,10,11,11,-10,11,-11,10,11,-10,11,11,10,-11,10,-11,10,-11,10,-11,10,11,10,11,10,-10,11,10,11,10,-10,11,-10,10,-11,10,-11,10,10,10,11,10,-10,11,10,10,-11,10,10,10,11,10,-10,10,-10,11,10,-10,10,-10,11,10,10,-10,10,10,10,-10,10,10,11,10,10,10,10,10,10,10,10,-10,10,10,10,10,10,-10,10,-10,9,-10,10,-10,10,-9,10,-10,10,9,10,-10,10,9,-10,10,9,10,10,9,-10,10,9,10,9,10,-10,9,10,9,10,10,-9,10,9,10,10,9,-10,9,10,9,10,9,10,-9,10,9,10,-9,9,-10,9,-10,9,-9,10,9,9,10,-9,9,-10,9,9,10,9,9,-9,10,9,9,9,10,9,-9,9,9,9,-10,9,-9,9,9,9,10,-9,9,9,9,9,9,-9,9,9,9,10,9,9,-9,9,9,9,9,9,-9,9,9,-9,9,-9,9,9,9,9,9,-8,9,9,-9,9,9,9,-9,8,-9,9,9,9,9,8,9,9,9,-9,8,9,-9,9,-8,9,9,8,9,-9,9,8,9,9,8,9,9,8,-9,9,8,9,-9,8,9,-9,8,9,9,-8,9,8,9,9,-8,9,9,8,9,9,8,-9,9,-8,9,9,-9,9,-8,10,9,9,-9,9,9,10,-9,10,9,-10,9,-10,9,-10,10,-10,10,-9,10,-10,10,-11,10,-10,10,-10,11,-10,-11,10,-11,11,-10,11,-11,11,-11,11,-11,-12,11,-11,12,-11,12,-11,-12,12,-12,12,-12,-12,12,-13,12,-12,-13,13,-12,-13,13,-13,-13,14,-13,-14,13,-14,-14,14,-14,-14,14,-15,-14,-15,15,-15,-15,-15,16,-15,-16,-16,-16,16,-17,-17,-16,-18,-17,-17,18,-18,-18,-18,-19,-18,-19,-19,19,-18,-18,-18,17,-18,-16,-17,-15,-16,16,-15,-15,-15,15,-14,-15,-14,15,14,-15,15,-15,-16,-15,-16,16,-17,-16,-16,-17,16,-16,-17,-16,-16,15,-16,-16,-15,-16,15,-16,15,-16,15,-16,-15,-16,16,15,-16,-16,15,-16,15,-16,-15,-16,15,15,-15,15,15,16,-15,15,15,15,15,15,15,15,15,15,15,15,-15,15,-15,15,15,-14,15,15,-14,15,15,14,15,-14,15,15,-14,-15,14,15,14,15,-14,15,-14,14,-15,14,14,14,-14,15,14,14,14,14,-14,14,14,14,14,15,14,14,14,13,-14,14,-14,14,14,-13,14,-14,-14,14,13,14,14,14,-13,14,13,14,-14,13,14,-13,14,13,14,13,14,13,14,13,13,14,-13,14,13,-13,14,13,13,13,14,-13,13,13,13,13,14,13,13,13,13,-13,13,13,13,13,-13,13,13,13,13,13,-13,13,13,13,12,-13,13,13,13,12,13,13,13,-12,13,13,12,13,13,12,13,12,13,13,12,-13,13,12,-13,12,13,12,-12,-13,12,13,-12,13,12,12,13,12,12,-13,12,12,13,12,-12,-13,12,-12,12,12,-13,12,-12,12,-12,12,12,-12,13,12,12,12,-12,-12,12,-12,12,-12,-12,12,12,11,-12,-12,12,-12,11,-12,12,-11,-12,12,12,11,12,-12,11,-12,12,11,-12,12,-12,11,-12,12,12,-11,12,-12,12,-11,-12,12,-11,12,-11,12,-11,12,11,-11,12,-11,12,-11,-12,11,12,11,12,-11,12,-11,11,-12,11,-12,-11,11,-12,11,12,11,-11,11,-12,-11,11,-12,11,-11,11,-11,-12,11,-11,11,-11,11,-12,11,-11,-11,11,-12,11,-11,11,-11,-11,11,-11,12,-11,11,-11,11,-11,-11,11,-11,11,-11,11,-11,11,-11,11,-10,-11,11,-11,11,-11,11,-11,11,-11,11,-11,-10,11,-11,11,-11,11,-11,10,-11,11,-11,-11,11,-10,11,-11,11,-11,10,-11,11,-11,10,11,-11,11,-10,11,-11,10,-11,11,-10,11,-10,10,-11,10,-11,-10,11,-10,11,-10,11,-11,10,-11,10,-11,11,-10,11,-11,10,-11,11,10,-11,10,-11,10,-11,10,-11,10,-10,11,-10,11,-10,10,-11,10,-11,10,-10,-11,10,-11,10,-10,11,-10,10,-11,10,-11,10,-10,11,-10,11,-10,10,-11,10,-10,10,-11,10,-10,-10,11,10,10,10,11,-10,10,10,11,-10,10,-10,11,-10,10,-10,10,-10,11,-10,10,-10,10,-10,11,-10,10,-10,10,-10,11,-10,10,-10,10,-10,10,-10,10,-10,11,-10,10,-10,10,-10,10,-10,10,-10,10,-10,10,-10,10,-10,10,-10,10,-10,10,-10,10,-10,10,-10,10,-10,10,-10,10,-10,10,-10,10,-10,10,-9,10,-10,10,-10,10,-10,10,-10,10,-10,10,-9,10,-10,10,-10,10,-10,9,-10,10,-10,10,-10,9,-10,10,-10,10,-9,10,-10,10,-10,9,-10,10,-10,10,-9,10,-10,10,-9,10,-10,10,-9,10,-10,9,-10,10,-10,9,-10,10,9,-10,10,10,9,10,10,-9,10,-10,9,-10,10,-9,10,-10,9,-10,10,-9,10,-10,9,10,9,-10,10,-9,10,-10,9,10,-9,10,-10,9,-10,9,-10,10,-9,10,-9,10,-10,9,-10,9,-10,9,-10,9,-10,9,-10,9,10,-9,10,-9,10,-9,10,-9,10,-9,10,9,10,-9,10,-9,10,-9,10,-9,9,10,-9,10,-9,9,-10,9,-10,9,-9,10,-9,9,-10,9,-10,9,9,-10,9,-10,9,-9,10,-9,10,-9,9,-10,9,-10,9,-9,10,9,9,10,-9,9,-9,10,9,9,-10,9,-9,10,-9,9,9,10,9,-9,10,-9,9,-10,9,-9,9,-10,9,9,-9,10,-9,9,-9,10,-9,9,-9,9,-10,9,-9,9,9,-10,9,-9,9,-9,10,-9,9,-9,9,9,-10,9,-9,9,-9,9,10,9,-9,9,-9,9,9,9,9,-9,10,-9,9,-9,9,-9,9,9,-9,9,-9,10,-9,9,-9,9,-9,9,9,-9,9,-9,9,9,9,9,9,-10,9,9,-9,9,-9,9,-9,9,-9,9,-9,9,8,-9,9,-9,9,-9,9,-9,9,9,-9,9,-9,9,8,9,-9,9,9,-9,9,-9,9,-9,9,-8,9,9,-9,9,-9,9,-9,8,-9,9,9,-9,9,-9,9,8,9,9,9,9,-9,8,-9,9,-9,9,-8,9,9,-9,8,-9,9,-9,9,-8,9,9,-9,9,-8,9,9,9,8,-9,9,-9,8,-9,9,-9,8,9,-9,9,-8,9,-9,8,9,9,9,-8,9,9,8,-9,9,8,-9,9,-8,9,-8,9,9,8,9,9,8,-9,8,9,9,8,9,8,9,9,8,9,9,-8,9,-8,9,-9,8,9,-8,9,9,8,-9,8,9,9,8,9,8,9,8,9,9,8,-9,8,-9,9,8,-9,8,-9,8,-9,9,8,-9,9,-9,9,-8,9,-9,9,9,-9,10,-9,9,-9,9,-10,9,-10,9,-10,9,-10,9,-10,10,10,-9,10,-10,10,-10,10,-10,11,-10,-10,11,-10,10,-11,11,-10,11,-11,11,-11,11,-11,-11,11,-11,12,-11,11,-12,-12,11,-12,12,-12,12,-12,-12,12,-13,-12,13,-12,13,-13,-13,13,-13,-13,13,-14,-13,14,-13,-14,14,-14,-15,-14,15,-14,-15,-15,15,-15,-15,-14,15,-15,-14,14,-14,14,-13,14,-13,-13,14,-14,-14,14,-15,-15,-15,15,-15,-15,-14,14,14,-14,14,14,-15,-14,15,-15,-14,15,15,-14,-15,14,-14,-14,14,-14,-14,-15,14,-15,-14,-15,14,15,-14,14,14,-15,-14,14,14,14,14,-15,-14,14,15,14,14,15,-14,-14,-14,14,14,14,14,14,-15,14,-14,14,15,14,-14,-14,14,14,14,14,14,14,-15,14,14,14,-14,14,14,14,14,-14,14,14,14,-14,14,14,-14,14,14,14,14,14,14,14,14,14,-14,14,14,13,14,14,14,14,14,14,14,-14,14,13,14,14,14,-14,14,14,-14,14,13,14,-14,14,-14,-13,14,14,-14,-14,14,14,13,14,-14,14,13,14,14,14,13,14,14,14,13,14,14,-14,-13,14,14,14,13,14,-14,13,14,14,13,-14,-14,13,14,14,-14,14,13,-14,14,-13,14,14,-13,-14,13,14,-13,14,14,-14,-13,14,14,-13,14,-14,13,14,13,14,14,13,-14,14,-14,14,13,14,-14,-13,14,-13,14,14,13,-14,14,14,13,14,14,-14,13,14,14,13,14,14,13,14,-14,13,14,14,13,14,-14,13,14,14,13,-14,14,13,14,13,14,14,13,-14,14,13,14,-14,13,14,14,13,-14,-14,-13,14,14,14,13,14,-13,14,-14,-13,14,14,13,14,14,13,14,14,14,13,14,14,13,14,-14,13,14,14,13,14,14,-14,13,14,14,-13,14,-14,-13,14,14,-13,14,-14,14,13,-14,14,14,13,-14,14,13,-14,14,13,-14,-13,14,14,-13,14,14,-14,14,13,-14,-14,13,-14,-13,14,13,-14,14,-13,-14,14,14,14,13,-14,-13,14,-14,13,14,13,-14,-14,13,-14,-14,14,13,-14,14,13,-14,13,14,13,14,-13,14,-14,13,14,14,13,14,14,13,-14,14,13,14,13,14,14,-13,14,14,-14,-13,14,14,-13,14,13,14,14,13,14,14,-13,14,14,-13,14,13,14,-14,13,14,13,14,13,-14,-14,13,14,13,14,13,14,13,14,13,14,-14,-13,14,-13,14,14,13,-14,13,14,-13,13,14,-13,-14,13,13,-14,13,14,-14,13,14,13,14,-13,-14,13,14,13,14,13,-14,13,14,13,14,-13,14,13,14,13,14,13,14,13,14,13,14,13,14,13,14,-13,-14,13,14,13,14,13,14,13,14,-13,14,13,14,13,-14,13,13,-14,13,14,13,-14,13,14,-13,14,14,13,14,13,14,-13,14,13,14,13,14,13,14,-13,-14,13,-14,14,13,-14,-13,14,14,-13,14,-13,-14,-13,14,-13,14,13,14,13,14,-13,-14,14,-14,14,13,14,14,13,-14,14,13,14,14,13,14,14,14,13,14,-14,13,-14,-14,14,-13,-14,14,14,13,14,14,14,13,14,14,14,13,14,14,14,13,-14,-14,13,14,14,14,-13,-14,14,13,14,14,14,13,14,14,14,-13,14,-14,14,13,14,14,14,13,-14,14,14,14,14,14,13,14,14,14,14,14,14,13,14,14,14,14,14,14,13,14,14,14,14,14,14,14,13,14,14,14,14,14,14,14,-14,14,14,14,14,14,13,-14,14,-14,-14,14,-14,14,-14,14,-14,-14,14,-14,14,14,14,14,-14,14,14,-14,14,14,14,13,14,-15,13,14,15,-13,14,-14,-14,-14,14,-14,-14,14,15,-14,14,14,-14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,-15,14,-14,14,14,-14,14,14,14,14,14,14,15,14,14,-14,-14,-14,14,-14,14,14,15,14,14,14,14,14,14,14,15,14,14,14,-14,14,-15,14,14,14,14,14,14,14,15,14,-14,14,-14,15,14,14,14,14,14,15,-14,14,14,14,-15,14,14,14,14,14,15,-14,14,14,15,14,14,14,15,14,14,14,15,14,14,14,15,14,14,14,15,14,14,14,15,-14,-14,15,14,14,14,15,14,-14,15,14,14,15,14,-14,-15,-14,14,15,-14,14,15,14,14,15,14,14,15,14,14,15,14,14,15,14,14,15,14,15,-14,-14,-15,14,15,14,14,15,14,15,14,-14,15,14,15,-14,15,14,14,15,14,15,14,-15,14,14,-15,14,15,14,15,14,15,14,15,14,-15,14,14,15,14,15,14,15,14,15,14,15,-14,15,15,14,-15,14,15,14,15,14,15,14,-15,14,15,15,-14,15,14,15,-14,15,-15,-14,15,15,15,14,15,-15,-14,-15,14,-14,15,14,15,14,-15,14,-15,-14,15,15,-15,14,15,15,14,-15,-15,15,-14,-15,15,14,15,15,15,-14,15,15,14,15,15,14,15,15,-15,14,15,15,15,14,15,15,15,14,15,15,15,14,15,15,15,14,15,15,15,14,-15,15,15,15,-14,-15,15,15,15,14,15,15,-15,15,15,15,-15,14,15,15,15,-15,15,15,-15,15,15,15,-15,14,15,15,15,15,15,-15,-15,15,15,14,15,15,15,15,15,15,15,-15,-15,14,15,15,15,-15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,-16,15,15,-15,15,15,15,15,15,-15,15,15,15,15,15,-15,15,15,15,-15,16,15,15,15,15,15,-15,15,15,-15,15,15,16,-15,15,15,15,-15,15,15,15,15,16,15,-15,15,15,16,15,15,-15,15,15,15,-16,15,15,15,15,15,16,15,-15,15,15,-15,15,16,15,15,15,15,15,15,16,15,15,15,-15,15,16,15,15,-15,15,15,16,-15,15,15,15,16,15,15,15,15,15,16,15,15,15,15,-16,15,-15,-15,15,15,16,-15,15,-15,16,15,15,15,-15,15,15,-15,15,-15,15,-15,-15,-16,15,-15,15,16,15,15,-15,-15,-15,15,15,15,-15,15,15,-15,16,15,15,15,-15,15,-15,-15,15,15,-15,15,-16,15,15,15,-15,15,-15,15,15,15,15,15,-15,15,15,15,15,15,-15,15,15,15,-15,-15,15,15,-15,15,-15,14,15,15,15,15,15,15,15,15,15,15,-15,15,15,-15,15,14,15,15,-15,15,15,15,15,15,15,14,15,15,-15,15,-15,15,15,15,-14,15,15,-15,15,15,-15,-15,14,15,-15,15,15,14,15,15,-15,15,15,15,-14,15,15,-15,15,14,-15,15,15,-15,15,-14,15,15,-15,15,14,15,-15,15,15,14,15,-15,15,-15,15,-14,15,15,15,14,15,15,14,15,-15,14,-15,15,-15,-15,-14,15,-15,14,15,15,-14,15,-15,15,14,15,-15,15,15,14,15,15,15,-15,15,15,14,15,15,-15,15,-14,15,-15,14,15,15,-15,14,-15,15,15,14,15,15,15,15,14,15,15,15,14,15,-15,15,14,-15,15,-15,15,15,-15,-14,15,-15,-15,15,15,15,15,15,14,15,15,15,15,15,-15,-14,15,15,15,-15,15,15,15,-15,14,-15,15,15,15,15,15,15,15,15,15,15,14,15,15,15,-15,-15,-15,15,15,15,-16,15,15,15,15,15,15,-15,15,-15,15,15,-15,15,14,-15,15,-15,15,15,15,15,15,15,15,-15,15,-15,-16,-15,15,16,15,15,15,16,15,15,16,15,15,-15,-16,15,15,15,15,15,-15,-15,15,15,15,15,-14,15,15,-15,-15,14,15,15,15,-15,14,15,15,15,-14,15,15,-15,-15,15,15,14,15,15,15,-15,14,15,15,-15,15,15,15,14,15,15,15,-15,14,-15,15,15,15,14,15,-15,14,15,15,-14,-15,15,14,-15,15,14,-15,15,14,15,15,14,15,-15,14,-15,15,-14,-15,14,15,15,14,15,14,15,-14,15,15,-14,15,14,15,14,15,14,15,15,14,15,-14,15,14,15,14,-15,14,15,14,15,-14,-14,-15,14,14,15,14,-14,-15,14,15,14,-14,15,14,-14,-15,14,14,-15,14,14,14,-15,14,-14,15,-14,14,15,14,14,-14,-15,14,14,14,14,14,-15,14,14,14,-14,14,14,-14,-15,-14,14,14,14,14,14,14,14,14,-14,14,14,14,15,14,14,-14,14,-14,-14,-14,14,-14,14,14,14,14,14,14,-14,14,14,-14,14,14,-14,13,14,14,14,14,14,14,14,14,14,-14,13,-14,14,14,14,-14,14,13,14,-14,14,13,-14,14,14,14,14,13,14,-14,14,13,14,14,14,14,13,14,14,-14,14,13,14,14,13,14,14,14,13,14,14,-13,14,14,13,14,14,13,14,14,13,14,14,13,14,14,13,14,13,14,14,13,14,14,-13,14,14,13,14,-14,13,14,14,-13,14,13,-14,13,14,14,13,-14,14,-13,14,-13,-14,14,13,14,13,14,-13,14,14,13,14,-13,14,13,14,13,14,14,13,14,13,14,-13,14,13,-14,13,14,14,13,14,13,14,-13,14,13,14,-13,14,13,-14,14,13,14,13,-14,13,14,13,-14,-13,14,-14,13,14,13,-14,13,-14,13,14,-13,14,13,14,13,14,13,14,13,-14,-13,14,-13,-14,13,14,13,14,13,14,14,13,-14,13,14,13,-14,13,-14,13,14,13,-14,13,-14,14,13,14,14,13,-14,13,13,-14,13,14,13,-14,13,14,-14,-13,14,13,-14,13,14,-13,14,13,14,13,14,13,14,13,14,13,14,14,13,14,13,14,13,14,13,14,13,14,13,14,13,14,13,-14,13,14,-13,14,13,14,14,-13,14,13,14,-13,14,13,14,13,-14,13,14,-13,14,14,13,14,-13,14,13,14,13,14,13,14,14,-13,14,13,14,14,13,14,13,-14,13,14,13,14,13,14,-14,13,14,14,13,14,-13,14,13,14,-13,14,-13,14,13,-14,14,13,-14,13,14,13,14,14,13,14,13,14,13,14,14,13,14,13,-14,14,13,14,13,14,14,-13,14,-13,14,14,13,14,13,14,-14,13,14,13,14,13,-14,14,13,14,14,13,14,14,13,14,13,14,14,13,14,14,13,14,13,-14,14,13,-14,14,13,14,13,14,14,13,14,14,13,14,14,13,14,14,13,14,14,13,14,13,14,14,13,-14,-14,13,14,14,13,14,14,-13,14,14,14,13,14,14,13,-14,14,13,14,14,-13,14,14,14,13,14,-14,13,14,14,13,14,-14,14,13,14,-14,14,13,14,14,-13,14,14,14,14,13,14,14,14,13,14,14,14,13,14,14,14,13,14,14,14,13,14,14,14,14,-14,13,14,14,14,14,14,-14,14,14,-14,14,14,-14,-15,14,14,-15,-14,14,15,-14,-14,14,-14,-14,14,-14,13,14,14,-14,14,-14,-14,-14,15,14,14,14,14,-14,14,14,-14,14,14,14,14,14,-14,14,-14,15,-14,14,14,15,14,-14,14,14,15,14,14,14,-14,15,14,14,14,15,-14,-14,15,14,14,14,15,14,14,14,15,-14,14,15,14,-14,15,14,15,14,15,-14,14,14,15,14,15,14,-14,15,14,15,14,15,14,14,-15,14,15,14,15,14,-15,14,15,14,-15,14,15,-14,15,14,15,15,14,15,14,15,15,-14,15,15,14,15,14,15,15,14,-15,-15,14,15,15,14,15,15,14,15,15,14,15,15,14,-15,15,15,14,15,15,15,15,-14,15,15,15,-15,15,-15,15,14,15,-15,15,-15,-15,-15,15,-15,15,-15,15,14,-15,15,15,15,-15,-15,16,-15,15,15,15,-15,15,-15,15,-15,15,-15,15,15,-15,16,15,15,15,15,16,-15,-15,-15,15,15,15,16,15,15,-15,15,-16,15,15,15,16,15,15,16,15,15,16,-15,15,16,15,15,16,-15,16,-15,15,16,15,16,15,16,15,15,16,-15,16,15,16,-15,16,15,16,16,15,16,15,16,-16,-15,16,15,-16,16,15,16,16,15,16,-15,16,-16,-16,16,-15,16,16,-16,16,15,16,16,16,16,16,15,16,16,16,16,15,16,16,16,16,-16,16,16,-16,16,16,16,16,-16,16,16,-16,16,-16,16,16,16,-16,-17,-16,16,-16,16,-16,-16,17,16,16,16,-16,16,-17,-16,16,-17,16,16,16,-17,16,16,17,-16,16,17,16,16,17,16,-16,-17,16,16,-17,16,-17,-16,17,17,16,-17,-17,16,17,17,-17,-16,-17,-17,-16,17,-17,16,17,17,16,-17,17,-17,17,16,17,17,17,-17,17,-17,17,17,-17,17,17,17,-17,17,17,17,17,17,17,-17,-17,17,17,18,17,17,-17,18,17,-17,18,-17,-17,-18,17,18,-17,17,18,-17,18,-17,18,18,-17,-18,17,18,-17,-18,-18,18,-18,17,18,18,18,-18,-18,-18,18,-18,-18,-19,18,18,18,18,19,18,18,18,-18,-19,-18,-19,18,-19,18,-19,19,18,-19,19,19,-19,-19,19,-19,-19,19,19,-19,20,19,-19,19,20,-19,1792,-19,-19,-19,-18,-18,-18,-17,-17,17,-16,-16,-16,-15,16,-15,-15,16,-15,16,-16,-16,-16,-17,16,-17,-17,-17,-17,-18,-18,18,-18,-18,-18,18,-18,-17,-18,-17,-18,17,-17,17,-18,-17,-18,-18,-18,18,-19,-19,-19,-19,-19,20,-19,-19,19,20,-19,18,-19,-19,-19,20,-19,-19,2788,-19,-19,-19,-18,-18,-17,-18,-17,-17,16,-16,-17,-15,-16,16,-16,-15,16,-16,15,-16,15,-16,15,-16,-15,-15,16,15,16,15,15,16,15,16,-15,16,15,-16,15,-16,15,-16,-15,-16,15,-16,-16,-16,-16,16,-16,-16,-16,-17,-16,17,-17,-16,-17,-16,-16,17,-16,-16,-16,-15,16,-15,-16,-15,15,-15,-15,-14,15,-14,-15,14,-14,15,-14,14,15,-14,14,14,14,15,14,14,14,14,-14,14,-14,14,-14,-14,14,14,-13,14,-14,-13,14,13,-14,13,-13,-14,13,-13,-13,13,-13,14,12,-14,-12,13,-13,13,13,13,-13,13,-12,13,13,13,12,-13,13,12,-13,-12,13,12,13,-12,-13,12,13,-12,12,-13,12,-12,12,13,-12,12,-12,-12,12,-12,12,12,-12,12,-12,-12,12,12,12,-11,12,-12,-12,11,-12,12,-11,-12,11,-12,11,-12,11,-11,-12,11,-11,12,11,11,-12,11,11,12,11,11,11,12,-11,11,12,11,-11,11,11,11,-12,-11,11,-11,11,-11,11,-11,11,-11,-11,11,-11,10,-11,11,-11,10,-11,11,-10,11,-10,-11,10,-11,10,11,10,-11,10,-11,10,-10,11,10,10,-11,10,10,11,-10,10,-10,11,-10,10,-10,10,11,10,-10,-10,10,-10,10,10,11,-10,10,10,10,-10,10,-10,10,-9,10,-10,10,-10,10,9,-10,10,-10,9,-10,10,-9,10,-9,10,-9,10,-9,10,-9,10,-9,9,-10,9,-10,9,9,10,9,-9,9,10,9,-9,10,9,9,-9,9,10,9,9,-9,9,-10,9,-9,9,-9,9,10,9,9,-9,9,-9,9,-9,9,-9,9,-9,9,9,-9,9,-9,8,-9,9,-9,9,8,-9,9,-9,8,-9,8,9,-9,8,-9,8,-9,8,9,-8,9,-8,9,-8,8,9,-8,9,-8,8,-9,8,9,-8,8,9,8,9,-8,8,-9,8,-8,9,8,-8,9,-8,8,9,-8,8,-9,8,-8,9,8,-8,9,-8,8,8,-9,8,-8,9,-8,8,9,-8,9,-8,9,-8,9,9,-9,9,-9,9,-9,9,-9,9,-9,9,10,-9,9,-10,9,-10,9,-10,9,-10,10,-10,9,-10,10,-10,10,-10,10,-10,11,-10,10,-11,10,-11,10,-11,10,-11,11,-11,-11,11,-11,11,-11,11,-12,-11,12,-11,12,-11,12,-12,-12,12,-12,12,-12,-13,12,-13,-12,13,-13,13,-13,-13,13,-13,-13,14,-13,-14,14,-14,-14,-14,14,-15,-14,15,-15,-15,-15,-15,15,-16,-15,-16,16,-16,-16,-17,-16,-17,16,-17,-16,-16,-16,15,-15,-15,-14,14,-14,-14,13,-14,-13,13,-13,13,13,-13,-13,13,-13,-14,13,-13,-13,14,-13,-14,14,-14,-14,14,-14,-15,-15,14,-15,-15,15,15,14,-15,14,-14,-15,-14,14,-13,-14,14,-14,13,14,14,14,-13,14,14,-14,14,14,14,13,-14,14,14,-13,-14,13,-14,-13,13,-14,-13,13,13,14,13,13,13,13,14,13,13,-13,13,13,13,-13,13,-13,-13,13,-13,-13,13,-13,12,13,-13,13,-12,-13,13,-12,13,13,-13,-12,13,-12,13,-13,-12,13,-12,-13,12,-12,13,-12,-12,12,-13,-12,12,-12,13,-12,-12,12,-12,13,-12,-12,12,-12,12,-12,-12,12,-12,12,-12,-12,12,-12,12,-12,-12,11,-12,12,-12,-11,12,-12,12,-11,12,12,-12,11,-12,12,-11,-12,12,-11,12,-12,-11,12,-11,12,-11,12,-11,-12,11,-12,11,-11,12,-11,11,12,-11,11,12,11,-11,-12,11,-11,11,-12,11,-11,12,11,-11,11,12,11,-11,11,-11,-11,11,-12,11,-11,11,-11,11,-11,-11,11,-11,11,-11,11,-11,10,-11,11,-11,-11,11,-11,11,-11,11,-11,10,-11,11,-11,-11,11,10,11,-11,11,-10,11,-11,11,-10,11,11,-11,10,-11,11,10,11,-11,10,-11,11,-10,11,-10,11,11,-10,11,10,11,-10,11,-10,11,-10,11,-10,11,-10,11,10,11,-10,-11,10,-11,10,-10,11,-10,11,-10,10,-11,10,-10,11,-10,10,-11,10,10,11,-10,10,-10,11,10,10,-10,11,10,-10,10,10,11,10,10,-10,10,-10,11,10,10,-10,10,-11,10,-10,10,-10,10,-10,11,-10,10,-10,10,-10,10,-10,10,-10,10,-10,10,-10,10,-9,10,-10,10,-10,10,-10,10,-10,10,-10,9,-10,10,-10,10,-10,10,10,10,-9,10,-10,10,-10,10,-9,10,-10,10,-10,9,-10,10,-10,10,-9,10,-10,10,9,-10,10,-9,10,-10,9,-10,10,9,10,-10,9,-10,9,-10,10,-9,10,-10,9,-10,9,-10,10,-9,10,-9,10,9,-10,9,-10,10,-9,10,-9,10,-9,10,-9,10,-9,10,-9,9,-10,9,-10,9,10,9,10,-9,9,-10,9,10,9,-10,9,-9,10,-9,10,-9,9,-10,9,9,-10,9,9,10,-9,9,-10,9,-9,10,-9,9,-9,10,9,-9,10,9,9,-9,10,-9,9,-9,10,-9,9,9,-10,9,-9,9,-9,10,-9,9,-9,9,9,10,9,-9,9,-9,9,-9,10,-9,9,-9,9,9,-9,9,-10,9,-9,9,-9,9,-9,9,9,9,9,-9,9,-10,9,-9,9,-9,9,-9,9,9,-9,9,-9,9,9,9,-9,9,9,-9,9,9,9,-9,9,-9,9,-9,8,9,-9,9,-9,9,-9,9,-9,9,9,-8,9,9,9,-9,9,-9,9,9,-8,9,-9,9,-9,9,-9,9,9,-8,9,-9,9,-9,9,-9,8,9,-9,9,-9,9,-8,9,-9,9,9,-8,9,-9,9,-9,8,-9,9,9,-9,8,-9,9,-9,8,9,-9,9,8,9,-9,9,-9,8,9,-9,9,-9,8,-9,9,-9,9,9,-9,9,-9,9,-9,9,-9,10,-9,9,10,-9,10,-9,10,-9,10,-10,9,-10,10,-9,10,-10,10,-10,10,-10,10,-11,10,-10,11,-10,11,-10,11,-10,-11,11,-11,11,-11,11,-11,11,-11,-12,11,-12,11,-12,11,-12,-12,12,-12,12,-12,-12,12,-13,12,-12,-13,13,-13,-12,13,-14,-13,13,-13,-14,13,-14,-14,14,-14,-14,-14,15,-14,-15,15,-15,-15,-15,15,-16,-15,-16,-16,16,-16,-17,-16,-17,-17,16,-16,16,-15,-15,15,-14,-14,13,-14,-13,14,-13,14,13,-14,-15,-14,15,-14,-15,15,-14,15,15,14,-15,14,15,14,15,14,15,-15,-14,15,15,14,15,-14,15,-14,15,-14,14,-15,14,15,-14,15,14,15,14,-15,14,-14,15,14,14,15,14,-14,15,14,15,14,-14,14,-15,14,-14,-14,15,14,-14,15,14,14,14,15,-14,14,14,15,14,-14,14,14,15,14,14,14,14,14,15,14,14,14,-14,14,14,14,14,15,14,14,14,14,14,-14,14,14,14,14,14,14,14,14,14,14,14,14,-14,14,14,14,14,14,14,14,14,14,13,14,-14,-14,14,14,-14,14,14,-14,14,13,-14,14,14,14,14,-14,13,14,-14,14,14,-13,14,14,14,-14,13,-14,14,14,13,14,14,14,13,14,14,14,13,14,-14,13,14,14,14,13,-14,-14,13,14,14,13,-14,14,13,14,14,13,14,13,14,14,13,-14,14,-13,-14,14,13,14,13,14,13,14,14,13,-14,13,14,13,14,13,14,14,13,14,13,14,13,14,13,14,14,13,14,13,14,13,14,-13,14,13,-13,-14,13,14,13,14,13,14,13,14,13,-14,13,13,14,13,14,13,13,14,13,14,13,14,13,13,14,13,14,13,13,-14,13,14,13,14,13,13,-14,13,13,14,13,14,13,13,14,13,13,14,13,13,14,13,13,14,13,13,-14,-13,13,-14,-13,13,-14,13,13,14,13,13,14,13,13,-14,-13,13,-13,-14,13,13,14,13,13,14,13,13,14,13,-13,13,14,13,13,14,13,13,13,14,13,13,14,13,13,14,-13,13,-14,13,13,13,14,13,13,-14,13,-13,14,13,13,-14,13,-13,14,13,13,14,13,-13,14,13,14,13,13,14,13,-14,13,14,13,13,14,13,14,14,13,14,-13,14,14,-13,-14,14,-14,14,14,14,13,-14,13,-14,-13,13,-13,-14,13,14,-13,14,-13,-14,14,-13,14,14,13,14,14,-13,-14,-13,14,-13,14,14,-13,-14,14,14,-13,14,-14,13,14,-14,-13,14,-14,-13,-14,14,13,-14,14,-13,14,14,-14,-14,13,-14,-14,14,-14,13,-14,14,14,-14,13,14,14,14,14,14,14,14,13,14,14,14,14,14,14,14,13,14,-14,14,14,14,14,14,-14,-14,14,-14,-14,-14,14,-14,-14,15,13,15,14,14,14,14,14,14,14,14,14,14,14,14,14,15,14,-14,14,14,14,15,-14,14,14,15,14,14,14,15,14,14,14,15,14,14,14,15,-14,-14,15,14,14,-15,14,14,15,14,14,15,14,14,15,-14,15,14,14,15,14,15,14,14,15,14,15,-14,15,14,15,14,15,14,15,14,-15,14,15,15,14,15,14,15,15,14,15,15,-14,-15,14,-15,15,14,15,15,14,15,15,-15,14,15,-15,-14,-15,15,-15,14,15,15,15,14,-15,15,15,15,14,15,15,15,15,15,15,-14,15,15,15,15,15,15,15,15,15,-15,-15,-15,-15,15,-15,15,15,15,15,15,-15,15,15,15,15,15,15,15,15,16,15,15,-15,15,15,15,16,15,15,15,15,16,15,15,15,-15,16,15,15,16,15,15,15,-16,15,-15,16,15,15,-16,15,15,-16,15,-15,-16,15,16,-15,-15,-16,-15,16,-15,-16,15,16,15,-16,16,15,16,-15,-16,15,16,-15,-16,15,-16,16,-15,-16,16,15,16,-15,-16,-16,15,16,-16,-15,16,16,-15,-16,-16,16,-16,15,-16,-16,16,15,16,-16,16,15,-16,16,-16,-16,15,-16,-16,16,15,16,-16,-15,16,16,-15,16,-16,15,16,15,-16,15,16,15,16,-15,-16,16,-16,-17,-16,-16,16,-16,-16,-16,-15,16,-16,-15,-16,-16,16,-17,-16,16,-16,16,-16,-16,-15,-16,16,-16,-16,-16,16,16,16,16,-16,-16,16,-16,-16,-16,-16,16,-16,16,-16,-16,16,-16,-16,15,16,16,-16,16,-16,-16,16,-16,16,16,-16,16,-16,-16,-16,-16,16,16,16,16,-16,16,-16,16,-15,16,16,16,16,-16,-16,16,16,16,16,16,16,-16,16,-16,-16,16,-16,-16,-16,16,16,-16,16,-16,16,16,-15,-16,16,-16,16,-16,16,-16,16,16,-16,16,16,16,16,-16,-16,16,-16,16,16,-15,16,-16,16,16,-16,16,-16,15,-16,-16,16,-16,16,-16,16,-15,16,16,-16,-16,-16,15,16,-16,-16,16,16,15,-16,-16,16,15,16,16,16,-15,16,16,-16,15,16,16,16,-15,16,16,15,-16,-16,16,15,-16,-16,-15,16,16,-15,16,-16,15,-16,-16,-15,16,15,-16,15,16,15,-16,16,-15,-16,15,-16,15,-16,15,16,15,16,15,16,-15,-16,15,16,-15,16,15,16,15,16,15,16,15,16,15,16,-15,16,15,-16,15,15,16,15,16,-15,16,-15,15,-15,16,-15,15,-16,15,-15,-16,15,-16,15,-15,15,15,16,15,15,-16,15,15,16,-15,15,-16,15,15,-15,16,15,15,16,15,-15,15,-15,16,15,-15,15,16,15,-15,15,-16,15,15,15,16,15,15,15,16,15,15,-15,-15,15,-15,16,-15,15,-15,-15,16,-15,15,15,15,16,15,-15,-15,15,16,15,15,15,15,16,15,15,15,15,16,15,15,15,15,16,15,15,15,15,16,15,15,15,15,16,15,15,15,15,16,15,-15,-15,16,-15,15,-16,15,15,-15,15,15,15,16,15,15,15,15,-15,-16,15,15,-15,15,16,15,15,15,16,15,15,15,16,15,15,15,16,15,15,15,16,15,15,15,16,15,15,15,-16,15,15,-16,15,15,15,-15,-16,15,15,-16,15,15,16,15,-15,16,15,15,15,16,15,15,15,16,15,15,16,15,-15,16,15,15,16,15,-15,15,16,15,15,15,-16,15,16,-15,15,15,16,15,-15,-15,15,16,15,-15,16,15,-15,-16,15,15,16,15,-16,15,15,16,15,16,15,16,15,15,16,-15,-15,-16,15,15,16,15,16,15,15,-16,15,15,-16,15,16,-15,15,-16,15,16,15,-16,15,16,-15,15,16,15,16,15,15,16,-15,-16,15,-16,16,15,15,16,-15,16,15,15,-16,15,-16,15,-16,15,-16,15,-16,-15,-16,15,15,16,-15,-16,15,16,-15,-16,-15,16,15,16,15,16,15,16,15,-15,16,-15,-16,-15,16,15,16,15,16,-15,-16,-15,-16,15,16,15,16,15,16,15,-16,15,15,16,15,16,15,-16,-15,16,15,16,-15,-15,16,15,16,-15,16,-15,16,16,15,-16,15,-15,16,15,-16,15,16,-15,16,15,-16,15,-15,16,-15,16,-15,-15,16,-15,-16,-15,16,-15,-15,16,15,16,15,15,-16,15,16,15,15,16,-15,15,-16,15,16,-15,-15,16,15,16,15,-15,16,15,15,-16,15,16,15,-15,16,15,15,16,15,-15,16,15,15,-16,15,-15,16,15,16,-15,15,-16,-15,15,-16,-15,16,15,16,-15,-15,16,-15,-16,15,15,16,15,-16,15,15,16,15,16,15,15,-16,15,16,15,-15,-16,15,15,16,-15,-16,-15,16,-15,15,-16,15,-16,-15,-15,-16,15,16,15,-16,15,15,16,15,15,-16,-15,-16,15,15,-16,-15,-16,15,-16,15,15,16,15,16,-15,-15,16,15,-15,-16,15,-15,-16,-15,-16,15,16,-15,-15,16,15,15,16,15,-16,-15,15,-16,15,-16,-15,-15,16,-15,-15,16,15,15,16,15,15,16,-15,15,16,15,15,-16,15,15,16,-15,15,16,15,15,16,-15,15,-16,15,15,15,16,15,15,16,15,15,-15,-16,15,15,15,16,15,-15,-15,15,16,15,-15,15,16,15,15,15,15,16,-15,15,15,15,15,16,15,15,15,15,15,15,15,16,15,15,15,15,15,15,16,-15,15,15,15,15,15,15,15,-15,-15,15,15,-15,15,15,15,15,15,15,15,15,15,15,15,-15,-15,15,15,15,-15,15,14,15,-15,-15,15,-15,-15,-15,15,14,15,15,15,15,-15,15,14,15,-15,15,15,-15,-14,15,-15,15,15,14,15,15,15,15,15,14,15,15,15,14,-15,15,15,14,15,15,15,14,15,15,15,-14,15,-15,15,14,15,15,-15,14,15,15,-14,15,15,14,-15,15,15,14,15,14,-15,-15,15,14,15,15,14,15,15,14,-15,15,14,15,15,-14,-15,15,14,15,15,14,15,-14,15,14,15,15,14,15,-15,14,15,14,-15,14,15,15,14,15,14,15,-15,-14,15,14,-15,-14,15,14,15,15,14,15,14,15,-14,15,14,15,-14,15,14,15,15,-14,15,14,15,14,15,14,-15,14,15,14,-15,14,15,14,15,14,15,14,15,14,15,14,15,14,15,14,15,-14,-15,14,15,14,15,14,15,14,15,14,15,14,15,14,15,-14,15,-14,-15,-14,15,-14,14,15,15,14,-14,15,-14,15,-14,15,-14,15,14,15,14,14,15,14,15,14,15,14,-15,14,15,-14,15,14,15,14,15,14,15,14,15,14,-15,14,15,14,15,14,15,14,15,14,-15,-14,-15,14,-15,14,15,14,15,14,15,14,15,14,15,14,15,14,15,15,-14,-15,14,15,-14,15,-14,-15,-14,15,-15,14,15,14,15,14,15,-14,-15,-14,15,15,-14,15,14,-15,15,14,15,-15,14,15,14,15,-15,14,15,15,-14,15,14,15,15,14,15,-14,15,15,14,-15,15,15,14,15,15,15,14,15,15,15,14,15,15,15,14,15,15,-15,15,15,-15,14,15,15,15,-15,15,15,15,16,14,15,-15,-15,-15,14,15,15,15,14,-15,15,15,15,-15,-15,15,14,15,15,15,15,-15,15,15,15,15,14,15,15,15,15,15,15,15,15,15,15,-15,15,15,15,15,15,15,15,15,15,15,15,-15,15,15,15,15,15,15,15,-15,16,15,15,-15,15,15,15,-15,-16,15,15,16,15,-15,15,15,16,15,15,15,15,-16,15,15,15,-16,-15,15,-15,16,-15,15,15,-16,15,16,15,15,-16,15,15,-16,-15,16,15,15,-16,15,-15,16,15,15,-15,16,15,15,15,15,16,15,15,-15,15,15,15,15,15,15,16,15,15,-15,15,15,16,-15,15,-16,15,-16,-15,-16,15,16,16,15,16,15,16,15,16,-15,16,-15,-16,15,16,15,16,15,16,15,16,15,16,15,15,16,15,-16,16,15,-16,-16,15,-16,16,15,16,16,-16,-15,16,16,15,16,16,16,15,16,16,15,-16,16,16,-16,15,16,16,16,16,16,15,16,16,16,16,-15,16,-16,16,15,16,16,16,-15,-16,16,-16,-15,16,16,16,15,16,-16,-16,15,16,16,-16,-15,16,-16,-16,-16,15,-16,16,16,16,16,15,16,16,-16,16,-16,16,-15,-16,16,-16,16,16,16,15,16,16,16,16,16,16,16,16,16,16,-16,15,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,-16,16,-16,16,-16,-16,16,-16,-16,-16,-16,16,16,-16,16,16,16,-16,16,16,-16,16,16,16,16,17,15,-17,-16,16,16,16,16,-16,-16,-16,16,16,-16,-17,16,-16,16,-16,16,-16,-17,16,16,16,-16,-16,16,16,-16,17,-16,16,-16,-16,16,16,16,16,16,-16,-17,-16,16,16,-16,16,16,17,16,16,-16,-16,17,-16,16,16,-16,-17,16,16,16,-16,16,17,-16,16,16,17,16,-16,-16,-16,16,17,16,16,16,16,-16,17,16,16,16,16,16,16,-17,16,-16,17,-16,-16,16,-16,-17,16,-16,-16,-17,16,16,16,16,16,-17,16,16,-16,17,-16,16,16,17,16,-16,16,16,17,-16,-16,17,-16,16,-16,-17,16,-16,16,-17,16,16,16,17,16,16,16,17,-16,16,-16,17,16,-16,16,-17,16,16,-16,-17,16,-16,-16,17,16,16,16,17,16,-16,16,17,-16,16,-16,-17,16,16,-17,16,16,16,-17,-16,16,16,-17,16,16,-16,-17,-16,16,-16,-17,-16,16,16,-17,16,-16,-17,-16,16,16,-17,-16,-16,17,16,16,-16,-17,-16,16,16,16,-17,16,16,-16,16,17,16,16,-16,17,16,-16,16,16,-17,-16,16,-17,16,-16,16,17,16,16,16,16,17,-16,-16,16,16,-16,-16,-16,16,-17,-16,16,16,16,-17,16,16,-16,-16,16,-17,16,16,16,17,16,-16,16,-16,16,16,-16,17,-16,16,-16,16,16,-16,-17,16,-16,-16,16,16,16,17,16,16,-16,16,16,16,-16,-17,16,16,16,-16,-16,16,16,16,-16,16,-16,17,-16,-16,-16,16,16,-16,-16,16,-16,16,-17,16,-16,16,16,16,-16,-16,-16,16,-16,16,16,16,16,16,16,-16,-16,16,17,16,16,16,-16,16,16,16,16,16,16,16,-16,16,16,16,16,-16,16,16,16,-16,16,16,16,16,16,-16,-16,-16,16,16,16,16,-16,16,16,16,-16,-16,16,16,16,-16,-16,16,16,16,16,-16,16,-16,-16,16,-16,16,16,-16,16,16,16,-16,-16,16,-15,16,-16,16,-16,16,16,16,-16,-16,16,16,-16,-15,-16,16,16,-16,-16,-16,-16,16,-16,16,-16,-16,16,-16,15,-16,-16,16,-16,16,15,-16,16,-16,-16,-16,16,16,-16,-16,-16,-15,16,-16,-16,16,16,16,16,-16,-16,15,16,-16,-16,-16,16,15,-16,16,16,16,-16,16,16,-16,16,-15,-16,-16,-16,16,-16,15,-16,-16,16,-16,-16,-15,-16,16,-16,-16,-15,16,16,-16,-16,-16,16,-16,-15,-16,-16,16,-15,-16,-16,16,16,15,16,-16,-16,15,16,16,-16,-15,16,-16,-16,-16,16,-15,-16,-16,15,16,16,-16,-16,-15,16,16,-16,-16,-15,16,16,15,-16,16,-16,16,15,-16,16,-15,-16,-16,-15,16,16,-15,16,16,-15,-16,-16,-15,16,-15,16,-16,-15,16,16,15,-16,15,-16,-15,16,15,16,-16,16,-15,-16,15,-16,15,16,16,-15,16,-15,16,15,16,-15,16,15,-16,-15,16,15,16,15,16,-15,16,-15,-15,16,15,16,15,16,-15,16,15,-15,16,15,-15,-16,-15,-15,16,15,16,15,15,-16,15,-15,15,16,15,-15,15,16,15,15,-15,16,15,15,15,15,-16,15,15,16,-15,15,-15,15,15,15,-16,15,15,15,15,-16,15,-15,15,15,15,15,15,-15,15,15,16,15,15,-15,-15,15,15,15,-15,15,15,-15,-15,15,15,-15,15,15,15,15,14,16,14,15,15,-15,15,15,15,15,15,15,-15,15,14,-15,15,-15,15,15,14,-15,15,15,15,-15,15,14,-15,15,15,15,-14,15,15,15,15,15,-15,14,-15,15,-15,-14,15,15,-15,15,-14,15,15,-14,15,15,14,15,15,15,-15,14,15,15,-14,15,15,-15,14,-15,15,14,15,15,15,-14,15,15,14,15,-15,15,14,15,-15,14,15,15,14,15,15,14,-15,15,-14,15,15,14,-15,15,14,15,-14,15,15,-15,14,-15,15,-14,15,14,15,15,-14,15,15,14,-15,15,14,15,14,15,15,14,15,15,14,15,15,14,15,14,15,15,14,15,15,-14,-15,14,15,15,14,15,14,15,15,14,-15,-15,14,15,14,15,15,14,15,14,15,15,14,15,14,15,-15,-14,15,15,14,15,14,15,15,14,-15,-14,15,15,-14,-15,15,14,15,14,-15,15,14,15,14,-15,15,14,15,-15,-14,15,15,-14,15,14,15,-15,14,15,14,15,15,14,15,15,14,15,15,-14,-15,15,14,15,15,-14,15,15,14,15,-14,15,15,14,15,15,14,15,15,14,15,-15,-14,15,-15,-15,14,15,15,14,15,15,14,15,15,14,15,15,14,15,15,-15,14,15,15,15,14,15,15,-14,15,-15,15,14,15,-15,15,15,14,-15,15,15,14,15,15,15,-15,14,15,15,15,15,14,15,-15,-15,-15,14,15,15,15,15,14,-15,15,15,15,15,14,15,15,15,-15,15,-14,15,15,15,15,-15,15,-15,-14,-15,15,-15,-15,15,15,-15,15,14,15,15,15,15,15,-15,-15,-15,15,-15,15,-15,15,-15,-15,-15,15,-15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,-15,15,-15,15,15,15,15,-15,-15,15,-15,15,16,15,15,15,15,15,15,15,15,16,-15,15,15,15,15,16,15,15,15,15,-15,-16,15,15,15,15,15,16,15,15,15,15,15,16,15,15,15,15,15,16,15,15,15,15,16,15,-15,15,16,15,15,15,16,15,15,15,16,15,15,16,15,15,15,16,15,15,16,15,15,16,-15,-15,16,-15,-15,-16,15,15,16,15,15,16,-15,-15,-16,15,-15,16,15,-15,16,-15,-15,-16,15,15,16,-15,15,-16,-15,16,-15,16,15,15,-16,15,-16,15,16,-15,15,-16,15,-16,15,-16,-15,16,15,16,15,15,16,15,16,-15,16,15,15,16,15,16,15,-16,15,16,15,16,15,16,15,16,15,16,15,16,-15,16,15,16,15,-16,15,16,15,-16,15,-16,16,15,16,15,-16,16,15,16,15,16,16,-15,16,16,15,16,15,-16,15,16,16,15,16,-15,16,16,15,16,15,-16,16,-15,-16,16,15,16,15,16,16,15,16,16,15,16,16,15,-16,15,-16,-16,15,16,15,16,16,15,16,16,15,16,16,15,-16,15,16,16,-15,16,15,-16,16,16,15,-16,15,16,16,15,-16,16,-16,-15,16,16,15,-16,16,15,16,-16,-15,16,-16,16,15,16,16,-16,15,-16,16,16,15,16,16,16,-15,16,16,15,-16,16,15,16,16,16,15,16,16,-16,-15,-16,16,16,-16,16,16,-15,16,-16,-15,16,-16,-16,-15,16,16,-16,-15,16,16,15,-16,16,-15,16,-16,-16,-15,16,16,16,-15,-16,16,15,-16,-16,-15,16,16,-16,-15,16,16,16,-15,-16,-16,15,16,16,16,-15,16,-16,15,16,16,16,15,16,16,15,16,16,-16,15,16,16,-15,16,16,15,16,-16,15,16,16,-15,16,-15,16,-16,16,15,16,16,15,-16,16,15,16,16,15,-16,16,16,15,16,16,-15,16,15,16,16,15,16,16,-15,16,-15,-16,-16,15,-16,15,-16,16,15,-16,-16,15,16,16,15,16,16,15,16,16,15,-16,15,16,16,15,16,-15,16,-16,15,16,15,16,15,16,15,16,16,15,16,15,16,15,16,16,15,-16,15,16,15,-16,-15,-16,15,16,15,16,16,-15,-16,15,16,15,16,15,16,15,16,16,-15,-16,15,16,15,16,15,-16,15,-16,-15,16,-15,16,15,16,-15,16,-15,16,15,16,15,16,15,16,-15,16,15,16,-15,-16,15,15,16,-15,16,-15,16,15,-16,15,16,-15,15,16,15,16,-15,-15,16,15,16,15,-16,15,16,15,15,16,15,16,15,15,16,-15,-16,15,15,16,15,16,-15,15,16,15,15,16,15,15,16,15,-15,-16,-15,15,16,15,15,15,16,-15,-16,15,15,16,-15,-15,16,15,15,15,16,15,-15,16,-15,15,-16,-15,15,15,16,15,15,15,16,15,15,15,16,15,15,16,15,-15,-15,-16,-15,15,16,15,-15,15,15,15,15,16,15,-15,15,15,16,-15,15,15,16,15,-15,15,15,16,15,-15,15,16,15,15,15,-15,16,15,15,15,15,16,15,-15,-15,15,15,16,-15,15,-15,15,15,15,-16,15,15,-15,15,15,-15,15,16,15,-15,-15,-15,15,-15,15,16,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,-15,15,15,15,15,15,15,-15,-15,14,15,-15,15,15,14,15,-15,15,15,15,-15,15,15,-15,-14,15,15,14,-15,15,15,-15,15,14,15,15,-15,15,14,-15,-15,15,-14,-15,15,15,14,15,15,-14,15,-15,15,14,-15,15,14,-15,-15,14,15,15,14,-15,15,14,15,14,15,-15,-14,15,14,15,15,14,15,14,-15,15,14,15,14,-15,-14,-15,14,15,15,-14,15,-14,14,15,14,15,14,15,-14,15,-14,15,-14,15,14,-15,14,14,15,14,15,14,-15,14,15,14,15,-14,14,15,-14,14,15,14,14,15,14,14,15,14,-14,15,-14,14,-15,14,14,-14,-15,-14,14,15,-14,14,15,-14,-14,14,15,14,14,14,15,14,14,-14,-15,14,14,-14,-14,14,-15,14,14,-14,14,15,14,14,14,14,14,15,-14,14,14,14,14,14,14,14,15,14,14,14,14,-14,14,14,14,-14,14,-14,14,14,-14,15,-14,14,-14,14,14,14,-14,14,14,14,-14,14,-14,14,14,14,14,14,14,13,14,14,14,14,14,14,-14,14,14,-14,-14,14,13,-14,14,14,14,14,-14,14,14,13,14,14,14,14,14,14,13,14,14,-14,-14,-14,13,14,14,14,13,14,14,-14,-14,13,14,14,14,13,14,14,14,13,-14,14,14,13,14,14,13,14,14,13,14,14,13,14,14,13,14,14,-13,14,14,13,14,14,13,-14,14,13,14,-14,13,14,14,13,14,-13,14,13,-14,14,13,14,14,-13,14,13,14,13,14,13,14,13,-14,14,-13,14,13,14,13,14,-13,14,-13,14,14,13,14,13,-14,13,13,14,13,14,13,14,13,-14,-13,14,13,14,13,14,13,14,13,13,14,13,14,-13,14,13,13,14,-13,14,13,13,14,13,14,-13,13,14,13,13,14,13,14,13,13,14,13,13,14,13,14,13,-13,14,13,13,-14,13,-13,14,13,13,14,13,13,14,13,-13,-13,14,13,13,14,13,13,14,13,-13,13,14,13,13,13,14,13,13,-13,14,-13,13,13,14,13,13,-13,-14,13,13,13,13,14,13,13,13,14,13,13,13,13,-14,13,13,13,13,14,13,13,13,13,13,14,13,13,13,13,13,13,14,13,13,13,13,13,-13,14,-13,-13,13,13,-13,13,13,-14,13,13,13,13,13,13,13,13,13,14,-13,-13,13,-13,13,13,-13,13,13,13,13,13,13,13,-13,13,13,14,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,-13,13,13,13,13,13,13,13,13,13,13,13,13,-13,13,-13,13,13,13,13,-13,13,12,13,13,13,13,13,13,-13,13,13,13,-13,13,13,13,-12,-13,13,13,13,13,13,13,13,13,13,13,12,13,13,13,13,-13,13,13,12,-13,13,13,13,13,13,13,13,-13,12,13,13,13,13,13,13,13,12,13,-13,-13,13,13,13,13,12,13,13,13,13,13,12,13,13,13,13,13,13,12,13,13,13,13,13,12,-13,13,-13,13,13,12,13,13,-13,13,12,-13,13,-13,12,13,-13,13,13,13,-12,13,13,13,-12,-13,13,13,13,12,13,13,13,12,13,13,13,13,12,13,13,-12,13,13,13,-12,13,13,13,12,13,13,13,-12,13,13,12,13,13,13,12,13,13,-13,13,12,13,-13,12,13,-13,12,13,13,12,-13,13,13,-12,13,13,13,12,-13,13,-12,13,13,12,13,12,13,13,-13,12,13,13,12,13,13,-12,13,13,12,-13,13,12,13,13,12,13,13,12,-13,13,12,13,13,12,-13,12,13,-13,12,13,13,12,13,13,-12,13,13,-12,-13,12,13,12,13,-13,12,13,13,12,13,12,13,-12,13,13,12,13,13,12,13,12,13,12,13,13,12,13,12,13,13,12,13,12,-13,-12,13,13,12,-13,-12,13,13,-12,13,12,13,12,-13,12,13,13,12,13,12,13,12,13,-12,13,12,13,-12,13,13,12,13,12,13,12,-13,12,13,12,13,-12,13,-12,-13,12,13,12,13,12,13,-12,13,12,13,-12,13,12,13,-12,-13,12,13,12,13,12,12,13,12,13,-12,13,12,13,12,13,12,13,12,12,13,12,13,-12,-13,12,13,12,12,-13,12,12,-13,12,-13,12,12,13,12,13,12,12,-13,12,-13,-12,12,-13,-12,12,13,12,12,13,12,12,13,12,-12,13,-12,12,13,12,12,-13,-12,12,13,12,12,12,13,-12,12,13,-12,12,-13,12,12,12,13,12,-12,12,13,-12,12,-12,13,-12,-12,12,-13,-12,12,-12,12,-13,-12,12,-12,12,-13,-12,12,-12,12,-13,-12,12,-12,-12,12,-12,13,-12,12,12,-12,12,-12,-12,13,-12,12,-12,-12,12,-12,12,-12,12,13,-12,12,-12,-12,12,-12,-12,12,12,12,-12,-12,12,-12,12,-13,-12,12,-12,12,-12,-12,12,-12,12,-12,-12,11,-12,12,-12,-12,13,-12,11,12,-12,12,-12,12,-12,-12,12,-12,12,-12,-12,12,-11,12,-12,-12,12,12,12,-12,-12,12,-11,12,-12,12,-12,-12,12,-12,11,-12,-12,12,-12,12,-11,-12,12,-12,12,-11,-12,12,-12,12,-11,-12,12,-12,12,-11,12,12,12,12,-11,12,-12,-12,11,-12,12,-12,-11,12,-12,11,-12,-12,12,-11,12,12,12,-11,12,12,-11,12,-12,-12,11,-12,11,12,12,-12,-11,12,-12,11,-12,-12,11,-12,12,-11,-12,11,-12,12,-11,12,-11,-12,12,-11,12,-12,11,-12,-12,11,-12,11,12,-11,12,-12,11,-12,11,-12,11,12,-12,11,-12,-11,12,-11,12,-11,12,-11,-12,11,-12,11,-12,11,-12,-11,12,-11,12,-11,12,-11,-12,11,-12,11,12,-11,12,-11,12,-11,12,-11,-12,11,-12,11,-12,11,-12,-11,11,-12,11,-12,11,-11,-12,11,-12,11,-12,11,-12,-11,11,-12,11,-12,11,-11,12,11,-11,12,-11,12,-11,-12,11,-12,11,-12,11,-12,-11,12,-11,12,-11,-12,11,-12,12,-11,12,11,12,11,12,11,12,11,-12,-11,12,-12,12,-12,-12,12,-12,12,-12,-11,12,-12,11,-11,12,-11,-11,11,-12,11,-12,11,-12,-11,12,-12,12,-11,-12,12,12,12,-11,12,-11,-12,11,-12,11,12,-11,12,-12,11,-12,12,-11,-12,12,12,12,-12,-11,12,-12,11,-12,-12,11,12,11,12,12,-12,-11,12,-12,12,-12,-12,11,12,12,-12,12,12,-11,12,-12,12,11,-12,12,-12,12,-12,12,12,-11,12,12,-12,12,12,12,12,12,11,12,12,12,-12,12,-12,12,-12,-12,12,-12,12,12,-12,12,12,12,12,12,12,-12,12,-12,12,12,12,12,-12,-12,12,12,12,-12,12,12,12,12,12,-12,12,-13,12,12,-12,12,12,12,13,-12,12,12,12,12,13,12,-12,-12,13,12,12,12,-12,13,12,12,12,-13,12,12,-12,13,-12,12,-13,12,12,-13,-12,12,-13,12,-12,-13,12,12,13,12,-13,12,12,13,12,-13,-12,13,12,12,13,12,13,-12,13,12,13,12,13,-12,13,12,13,12,-13,12,13,13,12,13,12,13,13,12,13,12,13,13,12,13,13,-12,13,-13,12,-13,-13,12,13,13,13,-12,-13,13,12,13,13,13,12,13,-13,13,-12,-13,13,13,13,12,13,13,13,13,13,-12,-13,13,-13,13,13,-13,-13,13,-13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,-13,13,13,-13,14,13,-13,-13,13,-13,13,-13,-14,13,13,-13,13,14,13,13,13,-14,13,13,13,14,-13,-13,13,-14,13,13,-14,13,13,14,13,13,-14,13,13,14,13,14,-13,-13,14,-13,14,13,-13,-14,-13,14,-13,-14,13,-14,-13,14,-14,13,14,-13,-14,13,14,-13,14,-14,-13,14,-14,-13,14,14,-13,-14,13,-14,-14,14,13,14,14,13,14,14,-14,-13,14,-14,14,13,14,14,-14,14,-13,14,14,14,-14,13,14,14,14,14,14,-14,14,14,14,14,13,14,14,14,14,14,14,14,14,14,-14,14,14,14,14,15,14,14,14,14,14,14,-14,14,14,14,14,15,14,14,14,14,14,15,-14,-14,-14,15,14,-14,15,-15,-14,-15,15,-15,-16,-15,16,-15,-16,-16,-16,17,-16,-17,-17,-17,-18,-17,-18,18,-18,-18,-19,-19,-19,20,-19,1144,-19,-19,-18,-18,-18,-18,-17,-16,17,-16,-16,-15,-15,15,-14,-15,14,-13,-14,13,-13,-12,13,-12,-12,12,-12,11,-11,11,-11,11,-11,-10,10,-10,10,-10,10,-9,10,9,-10,9,-9,9,-9,9,-10,9,9,9,-9,9,10,-9,9,-10,9,-10,9,-10,9,-10,10,-9,10,-10,10,-10,10,-10,10,-10,10,-11,10,-10,10,-11,10,-10,11,-10,10,-10,10,-10,10,-9,10,-10,9,-10,10,-9,10,-9,10,-10,9,-10,10,-10,9,-10,10,-10,10,-10,10,-10,10,-11,10,-10,10,-10,11,10,10,-10,10,-10,10,-10,10,-10,10,-10,10,-10,10,10,10,10,10,10,10,-10,10,-10,10,-10,10,-10,10,-11,10,-10,10,-11,10,10,11,-10,10,11,10,-10,10,-10,-11,10,-10,10,10,10,10,11,-10,10,10,10,-10,10,-11,10,-10,10,-11,10,-10,11,-10,10,-11,10,-11,10,-11,10,-11,10,11,10,10,-11,10,11,10,10,11,-10,10,-11,10,-10,11,10,10,-11,10,11,10,-11,10,-11,10,11,-10,10,-11,10,-11,10,-11,10,-11,10,10,11,-10,11,-10,10,-11,10,10,11,-10,10,-11,10,10,-11,10,10,10,-11,10,-10,10,-11,10,-10,10,10,11,-10,10,-10,11,-10,11,-10,11,-10,11,-10,-11,11,10,11,-11,10,11,10,-11,11,-10,11,-10,10,-11,10,-11,10,-10,11,10,-11,10,10,11,-10,11,-10,10,-11,10,-11,10,11,10,-11,10,-11,10,-11,10,11,-10,11,-10,11,10,11,-10,11,-10,10,11,10,-11,10,-11,10,10,11,-10,-11,10,10,11,-10,11,-10,10,11,10,-10,11,-10,10,11,10,-10,11,-10,10,-11,10,-10,11,-10,-10,11,-10,10,-11,10,10,11,-10,10,-11,10,-10,10,-11,10,-10,10,-11,10,10,10,11,10,-10,10,-11,10,-10,10,10,11,-10,10,-10,11,10,10,10,-10,10,11,10,-10,10,10,10,10,11,-10,10,10,10,10,10,-10,10,10,10,-11,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,-10,10,-10,10,10,10,10,10,-10,10,10,10,-10,10,9,10,-10,10,-10,10,10,9,-10,10,10,10,9,10,-10,10,-10,9,10,10,10,9,-10,10,-10,9,10,-10,9,-10,10,-9,10,-10,9,-10,10,-9,10,-9,10,-10,9,-10,9,10,9,-10,10,-9,10,-9,10,9,-10,9,-10,9,-10,9,-10,9,-10,9,10,9,-10,9,-9,10,-9,9,10,-9,9,-10,9,10,9,-9,9,-10,9,9,10,-9,9,9,-9,10,9,9,-9,9,-10,9,-9,9,-9,9,9,-9,10,-9,9,-9,9,-9,9,-9,9,9,-9,9,-9,9,-9,9,-9,9,9,-9,9,-9,9,9,9,-9,8,-9,9,9,9,9,-9,9,-8,9,9,9,9,-8,9,-9,9,-9,8,9,-9,9,-8,9,-9,9,-8,9,9,-8,9,9,9,-8,9,9,-8,9,-8,9,-9,8,-9,9,8,-9,8,-9,8,-9,9,8,9,8,-9,8,-9,8,9,-8,9,-8,9,8,-9,8,-9,8,-9,8,9,-8,8,-9,8,-9,8,8,-9,8,-9,8,-8,9,8,-8,9,-8,8,9,-8,8,-8,9,-8,8,8,-8,9,-8,8,8,-8,9,-8,8,8,-8,9,-8,8,8,-8,9,-8,8,-8,8,8,-8,8,-9,8,8,-8,8,-8,8,8,-8,8,-8,8,8,-8,8,-8,8,8,8,8,-8,8,8,-7,8,8,8,8,-8,8,-8,8,8,8,8,-7,8,8,-8,8,-8,8,8,-7,8,8,-8,8,-8,7,8,-8,8,-8,7,8,-8,8,-7,8,8,-7,8,-8,8,7,-8,8,7,-8,8,-7,8,8,-7,8,-8,7,8,-8,7,8,-8,7,-8,7,8,-8,7,8,-7,8,-8,7,8,-7,8,-7,8,8,-7,8,7,-8,7,8,7,8,-7,8,7,-8,7,-7,8,7,-8,7,8,-7,7,-8,7,8,-7,8,7,-7,8,7,8,7,-8,7,7,-8,7,8,-7,7,-8,7,8,-7,7,8,-7,7,-8,7,7,-8,7,7,-8,7,7,-8,7,-7,8,7,7,7,8,-7,7,8,-7,7,-8,7,7,-8,7,7,-8,7,-7,8,7,-7,8,7,-8,7,7,-8,7,-8,7,8,-7,7,8,-7,8,-7,8,7,-8,7,7,8,7,8,7,8,-7,7,8,7,8,-7,8,7,-8,8,7,-8,7,-8,8,7,-8,7,-8,7,8,-7,8,7,-7,8,7,-8,7,-7,7,8,-7,7,8,-7,7,-7,8,7,-7,8,7,7,7,8,-7,7,-8,7,8,-7,7,8,-7,8,-7,8,7,-8,7,8,7,8,-7,8,8,7,8,7,-8,7,-8,7,8,7,7,8,-7,8,7,8,7,8,7,7,8,7,8,7,8,7,8,7,-8,7,8,7,8,-7,8,7,-8,7,-8,8,7,-8,7,8,8,7,-8,7,8,-8,7,8,7,8,8,7,8,7,8,-8,7,8,7,8,7,8,8,7,8,7,8,7,8,8,7,-8,7,8,-8,7,-8,8,7,-8,8,7,-8,8,8,7,8,8,8,7,8,8,7,8,8,8,7,8,8,7,8,8,8,7,8,-8,7,8,8,7,8,8,8,7,8,-8,7,8,8,8,-7,8,8,8,7,8,-8,8,7,8,8,-8,8,7,8,8,-8,8,8,7,8,8,8,8,8,8,7,8,8,8,8,8,7,8,8,8,8,8,7,8,8,8,8,8,8,7,-8,8,8,8,8,8,7,8,8,8,-8,8,8,8,8,8,7,8,-8,8,8,8,8,8,8,8,8,8,8,8,8,-8,8,7,8,8,8,8,8,8,8,8,8,8,8,8,-8,8,8,8,8,-8,8,8,8,8,8,8,-8,8,9,8,8,8,8,8,8,8,8,8,8,8,8,8,8,9,8,8,8,8,-8,8,8,8,8,-8,8,8,8,8,-8,9,8,-8,8,8,8,-8,9,8,-8,8,8,8,9,-8,8,8,9,8,-8,8,8,9,8,-8,8,8,9,-8,8,8,8,9,8,8,8,8,9,8,8,8,-8,9,8,8,-8,9,8,8,8,-9,8,8,-9,8,8,9,8,8,9,-8,8,-9,8,8,-9,8,-8,9,8,8,9,8,8,9,8,8,9,8,8,9,8,8,9,8,8,9,8,8,-9,8,8,9,8,8,9,-8,9,-8,9,8,8,9,8,9,8,9,8,-9,8,8,9,8,9,8,9,8,9,8,9,8,9,-8,9,-8,9,8,9,8,-9,8,9,8,-9,8,9,-8,9,-8,9,8,9,8,9,8,9,9,8,9,8,-9,8,9,9,8,9,8,9,8,9,9,-8,9,8,9,9,8,9,9,8,9,8,9,-9,8,9,9,8,9,9,8,9,9,8,-9,9,8,-9,9,-8,9,9,8,9,9,9,8,9,-9,8,9,9,9,-8,9,9,9,8,9,9,9,9,-8,9,-9,9,9,8,9,-9,9,9,8,9,9,9,9,8,9,9,9,9,8,9,9,9,9,9,8,-9,9,9,9,9,9,9,8,9,-9,9,-9,9,-9,9,9,-9,9,9,8,-9,9,9,9,9,9,9,9,9,9,9,9,9,9,9,9,9,9,9,9,9,9,9,9,9,-9,9,-9,9,-9,9,9,9,-9,9,9,9,9,9,9,-9,10,9,9,9,9,9,-9,9,-10,9,9,9,9,9,10,9,9,9,9,-9,9,10,9,9,9,9,9,9,10,9,9,9,-9,9,10,9,9,9,9,9,-10,9,9,9,10,9,9,-9,10,9,9,10,9,-9,9,10,9,9,10,9,9,9,10,9,9,10,9,9,10,9,9,10,9,9,10,9,9,-10,9,9,10,9,9,10,9,9,-10,9,10,9,9,10,-9,10,9,10,9,9,-10,9,10,9,10,9,10,-9,10,9,10,9,10,10,9,10,9,9,10,-9,10,10,9,9,10,9,10,9,10,9,-10,9,-10,9,-10,10,-9,10,9,10,9,10,10,9,-10,9,-10,10,9,10,-10,10,9,10,10,9,10,10,9,10,10,9,10,10,10,-9,10,10,9,-10,10,9,10,10,10,9,10,-10,10,9,10,-10,10,9,10,10,10,-10,10,9,10,10,10,10,10,10,9,-10,10,-10,10,10,9,10,10,10,10,10,-10,10,-9,10,-10,10,10,10,10,10,-10,10,10,10,10,10,-10,10,10,10,10,10,9,10,10,10,10,10,10,10,10,10,10,10,10,10,-10,10,-10,11,-10,10,-10,10,10,10,-10,10,-10,10,-10,-11,10,-10,10,10,10,11,10,-10,10,11,10,-10,10,10,11,10,10,-11,10,10,10,-11,10,-10,10,-11,10,10,10,-11,10,-10,10,-11,10,10,10,11,-10,10,-11,10,10,11,-10,10,11,10,10,11,-10,10,11,10,11,10,-10,11,10,11,-10,-11,10,-11,10,-10,11,10,11,10,11,-11,10,-11,10,11,10,-11,10,11,11,10,11,10,-11,10,11,11,10,11,10,11,-10,11,-10,11,11,-10,11,10,11,-11,10,11,10,-11,11,-10,11,11,11,-10,-11,11,-11,10,-11,11,11,11,10,11,-11,-11,11,10,11,-11,11,-11,10,11,11,11,11,10,-11,11,-11,11,-10,11,11,11,11,11,-10,11,11,-11,11,-11,11,11,11,-11,11,11,11,11,-11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,-11,11,11,-11,11,-11,11,-11,11,11,11,-11,-11,12,-11,11,-11,11,-11,12,-11,-11,11,12,11,11,11,12,-11,11,11,12,-11,11,11,-12,11,-11,11,11,12,11,11,11,-12,11,-11,12,-11,11,12,-11,12,-11,11,-12,11,-12,-11,12,11,11,-12,11,-12,-11,12,11,11,12,11,-12,-11,11,12,11,-12,11,-12,-11,12,-11,12,12,-11,12,11,12,-12,11,12,-12,11,12,11,-12,12,11,-12,11,12,11,-12,11,12,11,12,11,12,-12,-11,12,-12,11,-12,-12,12,-12,11,-12,-12,12,-12,12,12,12,12,12,12,-12,12,12,-12,12,-12,11,12,-12,12,12,12,-12,-11,12,-12,12,-12,12,12,-12,12,-12,-12,12,-13,-12,12,-12,12,12,12,12,12,13,12,12,12,-12,12,-12,-12,12,12,12,12,-13,12,-12,12,-12,-13,12,12,-13,12,-12,13,-12,12,13,12,13,12,-12,13,-12,-13,12,13,12,12,13,12,13,-12,13,-12,13,-12,13,12,-13,-12,13,-12,13,12,13,12,-13,13,12,13,13,12,-13,13,12,13,13,12,-13,13,12,-13,13,12,13,13,13,12,-13,13,13,13,13,12,-13,13,13,13,13,13,-13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,-13,13,13,13,13,-13,13,14,-13,13,13,-13,14,13,13,13,13,14,13,13,-13,14,13,13,14,13,13,13,14,13,13,14,13,13,-14,-13,14,-13,-13,14,-13,-14,14,13,-14,13,-14,13,-14,13,-14,-13,14,-13,-14,14,13,-14,13,-14,14,13,-14,-13,14,14,-14,13,-14,14,-13,14,14,14,14,-14,13,14,14,14,14,14,14,14,13,14,14,14,14,14,14,-14,14,14,14,14,14,14,14,14,13,14,14,14,14,14,14,14,14,14,14,14,-14,13,14,14,14,14,-14,13,14,14,-13,14,14,-13,14,13,14,13,14,14,-13,14,-14,-14,14,-15,-14,-14,15,-14,14,15,14,-14,-14,15,-14,-14,14,14,-13,14,14,14,14,14,-14,14,14,15,-14,14,14,14,14,14,15,14,14,14,14,14,14,-14,14,14,14,-15,-14,14,-14,14,14,14,15,14,14,14,14,14,14,15,14,14,14,14,14,-14,-14,15,14,14,14,14,14,14,14,15,14,14,-14,-14,14,14,14,15,14,14,14,14,14,15,-14,14,-14,-14,15,14,14,14,15,14,14,15,14,-14,-14,15,-14,-14,-15,14,14,15,14,14,15,14,14,15,14,14,15,-14,-15,14,-14,15,14,15,14,14,15,-14,15,-15,14,15,-14,15,15,-15,14,-15,15,15,15,15,14,-15,15,15,-14,15,-14,15,14,-15,14,15,-14,15,14,-15,14,-15,14,15,-15,14,15,15,14,-15,15,15,14,15,15,15,14,15,-15,15,15,15,-15,15,-15,15,-15,14,15,15,15,-15,15,15,15,15,-16,15,15,15,15,15,15,-15,-16,-15,15,15,15,15,15,16,15,15,15,-15,-16,-15,15,16,-15,15,16,15,-16,15,-15,16,-15,16,15,16,15,-15,-16,-15,16,15,16,15,16,15,-16,16,15,16,15,16,15,16,16,-15,16,-16,15,16,-16,16,15,16,-16,16,-16,15,16,-16,16,-16,15,-16,-16,16,15,16,-16,-16,16,16,15,-16,16,-16,16,16,16,16,16,-16,16,-16,16,16,16,16,16,16,16,-16,16,-16,16,-16,16,15,16,-16,-16,-16,16,16,16,16,16,16,16,16,16,16,16,16,-16,16,16,16,16,16,17,16,16,-16,16,16,16,16,17,-16,-16,-16,-17,16,16,-17,16,-16,17,16,17,16,16,17,16,17,-16,17,16,-17,17,16,17,16,17,-17,16,-17,16,17,17,17,16,17,17,-16,-17,-17,16,17,-17,-17,17,-16,-17,17,17,-18,17,-17,17,-17,18,-17,17,-17,-17,-18,-16,17,-17,-17,-17,-16,-17,17,17,-16,-17,-17,-17,-17,18,17,-17,17,-17,18,17,17,17,18,17,17,-18,-17,-18,18,-18,-19,-18,-19,20,-19,6302,-19,-18,-18,-17,-17,16,-16,-16,-15,15,-15,-14,-15,14,-14,-13,14,-13,-14,13,-13,-13,13,-12,-13,13,13,-12,13,12,13,12,-13,12,-12,13,-12,-12,12,-12,13,12,-12,12,-13,12,12,-12,13,-12,-12,13,-12,-13,12,-13,12,-13,-13,12,-13,-13,13,13,-13,13,-13,-13,13,-14,-13,13,-14,-14,13,-14,-14,14,-13,-14,15,-14,14,-14,15,-14,-15,-15,15,-15,-15,-15,15,-16,-15,-15,16,-16,-15,-16,-16,16,-16,-16,-17,-16,17,-16,-17,-17,16,17,17,-17,16,17,17,17,-16,17,-16,-16,-16,-15,16,-15,16,-15,16,-15,-15,-16,15,-16,-15,-15,-15,15,-15,15,-15,15,-14,-15,15,14,-15,-14,14,-15,-14,-14,14,-14,13,14,-14,-13,14,-13,14,13,-14,13,13,-14,13,13,-13,13,13,-13,-13,13,-13,-13,13,-12,13,-12,-13,13,-12,-12,13,-12,12,-13,-12,12,-12,-12,12,-12,12,-12,12,-11,-12,12,-12,11,-12,-11,12,-11,12,-11,12,-11,-11,12,-11,11,-12,11,-11,-11,11,-12,11,-11,11,-11,11,-11,-11,11,-11,12,-11,11,-10,11,-11,-11,11,-11,11,-10,11,-11,10,-11,11,-10,11,-10,11,-11,-10,11,-10,10,11,10,-11,10,-11,10,10,11,-10,10,-11,10,-11,10,-10,10,-11,10,10,11,-10,-10,10,-10,11,-10,10,-10,10,-10,10,-10,10,-10,10,-10,10,-10,10,-10,10,-9,10,-10,10,-10,10,-9,10,10,-10,9,-10,10,10,9,-10,10,-9,10,10,9,-10,10,-9,10,9,10,-9,10,-10,9,-10,9,-10,9,-9,10,9,-10,9,-9,10,-9,9,-9,9,-10,9,-9,9,9,-9,9,-9,9,-9,9,-9,9,-9,9,9,-9,9,-9,9,-9,9,-9,9,8,-9,9,-9,9,-9,9,-8,9,9,-9,9,-8,9,-9,9,-8,9,9,-8,9,-9,8,-9,8,9,-9,8,-9,8,-9,8,9,-8,9,-8,8,-9,8,9,-8,8,-9,8,8,-8,9,-8,8,-8,9,8,-8,8,-8,9,8,-8,8,-8,8,8,-8,9,-8,8,8,-8,8,-8,8,8,-8,8,-8,8,8,-7,8,-8,8,8,-8,8,-7,8,8,-8,8,-7,8,8,8,7,8,-8,8,-7,8,8,-7,8,-8,7,8,8,7,-8,8,7,-8,7,8,-8,7,-8,7,8,-7,8,8,-7,8,-7,8,7,-7,8,7,-8,7,-8,7,7,-8,7,8,7,7,-8,7,7,-8,7,7,-8,7,7,-8,7,-7,7,7,-8,7,7,-7,8,7,-7,7,-7,7,7,-8,7,7,-7,7,7,-7,7,7,-7,7,7,-7,7,-7,7,7,-7,7,7,-7,7,7,-7,7,7,-7,7,6,-7,7,7,-7,7,7,-6,7,7,-7,7,-7,6,7,-7,7,6,-7,7,7,-7,6,7,-7,6,7,-7,7,6,-7,7,6,-7,7,6,-7,7,6,-7,6,7,-7,6,7,-6,7,7,-6,7,6,-7,6,7,-6,7,6,-7,6,7,-6,7,6,7,-6,7,6,-7,6,6,-7,6,7,-6,7,6,-6,7,6,-7,6,6,-7,6,7,-6,6,7,-6,6,7,6,-6,7,6,-6,7,6,-6,7,6,-6,7,6,-6,7,6,-6,6,7,6,6,6,7,-6,6,6,-7,6,6,-6,7,6,-6,6,7,6,-6,6,6,-7,6,6,-6,6,7,-6,6,6,-6,6,7,6,-6,6,6,-6,7,6,-6,6,6,-6,7,6,6,-6,6,6,-6,6,7,-6,6,6,-6,6,6,6,-7,6,6,-6,6,6,-6,6,7,-6,6,6,7,-6,6,7,-6,7,6,-7,6,7,-6,7,7,-6,7,7,-6,7,7,-7,6,7,-7,7,7,-7,7,6,-7,7,-7,7,7,-7,8,7,-7,7,7,-7,8,7,-7,7,-8,7,8,-7,7,8,-7,8,-7,8,8,-7,8,8,-7,8,-8,8,7,-8,8,-8,8,8,-8,8,-8,8,8,-8,9,-8,8,8,-9,8,-8,9,-8,9,8,-9,8,-9,9,-8,9,9,-9,8,-9,9,-9,9,-9,9,-9,10,9,-9,9,-10,9,-9,10,-9,10,-10,9,-10,10,-9,10,-10,10,-10,10,-10,10,-10,11,-10,10,-11,10,-11,10,-11,10,-11,11,-11,-11,11,-11,11,-12,11,-12,-11,12,-12,12,-12,12,-12,-12,12,-12,-13,12,12,12,-12,-12,11,-12,12,-11,12,-11,-11,12,-11,11,-11,11,-11,11,-11,-10,11,-11,11,-10,11,-11,11,-11,12,-11,-11,12,-12,12,-11,-12,12,-12,12,-11,-12,12,-11,11,12,11,-11,11,-11,-11,11,-11,11,-11,11,-12,11,-11,-11,11,-12,11,-11,12,11,-11,12,-11,11,-12,11,-11,-11,11,-11,11,11,11,-11,11,-11,11,-11,-10,11,11,11,-11,11,-11,11,11,10,-11,-11,11,11,11,-11,11,-10,11,-11,11,-10,-11,11,10,11,-11,10,-11,11,-10,11,-10,11,-11,10,-11,10,-11,-10,11,-11,10,-11,10,-11,10,-11,10,-11,10,-11,10,-10,11,-10,10,-11,-10,11,-10,10,-10,11,10,10,-11,10,-10,10,-11,10,-10,10,-10,10,-11,10,-10,10,-10,10,-11,10,-10,10,-10,10,-10,10,-10,10,-10,11,-10,10,-10,10,-10,10,-10,10,-10,10,-10,10,-10,9,-10,10,-10,10,-10,10,-10,10,-9,10,-10,10,-10,10,-9,10,-10,10,-10,9,-10,10,-10,9,10,10,-10,9,-10,10,10,9,-10,10,-9,10,-10,9,-10,10,9,-10,9,10,10,-9,10,-10,9,-10,9,-10,10,-9,10,-9,10,-9,10,-10,9,-10,9,-10,9,10,-9,10,9,10,-9,10,-9,9,10,9,-10,9,-10,9,-9,10,-9,9,10,-9,9,-10,9,-10,9,-9,9,-10,9,-9,9,-10,9,9,-10,9,-9,9,-10,9,-9,9,-10,9,-9,9,10,-9,9,-9,9,-10,9,9,9,-10,9,9,9,9,-9,9,-10,9,9,9,9,9,-9,9,-10,9,9,-9,9,-9,9,-9,9,9,9,9,10,9,-9,9,9,9,9,9,-9,9,9,9,9,-9,9,9,9,9,9,-9,9,9,-8,9,-9,9,-9,9,-9,9,9,-9,9,9,8,-9,9,-9,9,9,9,8,-9,9,-9,9,-9,8,9,-9,9,9,9,-8,9,-9,9,9,-8,9,9,9,-8,9,-9,8,9,-9,9,8,9,9,8,9,-9,8,-9,9,-8,9,8,9,9,-8,9,-9,8,9,9,8,-9,9,-8,9,-8,9,9,-8,9,-8,9,9,8,9,-8,9,8,9,-8,9,9,-8,9,8,9,-8,9,8,-9,8,-9,8,-9,8,9,-8,9,-8,9,-8,9,8,-9,8,-9,8,9,8,8,-9,8,-9,8,8,-9,8,-9,8,-8,9,8,-8,9,-8,8,9,8,8,-9,8,-8,9,8,-8,9,-8,8,9,-8,8,8,9,-8,8,9,8,8,-8,9,8,8,9,-8,8,-8,9,8,8,8,-9,8,8,-8,8,-9,8,8,-8,8,9,8,-8,8,8,-9,8,-8,8,8,-8,9,-8,8,8,8,8,9,8,8,-8,8,-8,8,-8,9,8,-8,8,8,8,8,8,8,8,8,9,-8,8,8,8,8,-8,8,8,8,8,-8,8,-8,8,8,8,8,-8,8,8,8,8,8,8,8,-8,8,-8,8,8,-8,8,-8,8,8,8,8,-8,8,8,8,8,-8,8,8,8,8,-8,8,8,-7,8,-8,8,8,-8,8,8,8,8,-8,8,-8,7,8,-8,8,8,8,8,-8,8,-7,8,8,-8,8,-8,8,7,8,8,8,8,8,7,8,8,-8,8,-8,7,8,8,8,-8,8,7,8,8,8,8,8,-7,8,8,8,8,-7,8,8,-8,7,-8,8,8,-7,8,-8,8,8,-7,8,8,8,7,-8,8,7,-8,8,-8,7,8,-8,8,-7,8,8,-8,8,-8,8,8,-8,8,-8,8,8,-9,8,-8,9,8,-8,9,-8,9,-8,9,9,-8,9,-9,9,-8,9,-9,9,9,-9,9,-9,9,-9,9,-9,10,-9,9,10,-9,10,-9,10,-9,10,-9,10,-10,10,-10,10,-10,10,-10,10,-10,10,-11,10,-10,11,-10,11,-10,-11,11,-11,10,-11,11,-11,11,-12,-11,11,-11,12,-11,12,-11,-12,12,-12,11,-12,12,-13,-12,12,-12,-13,12,-13,13,-12,-13,13,-13,-13,14,-13,-13,14,-14,-13,14,-14,14,-13,13,13,13,-13,-13,12,-13,-12,13,-12,-13,12,-13,13,-13,-13,14,-14,-14,14,13,-14,-13,13,-13,12,-13,-13,13,-13,-13,13,-14,-14,13,-14,-13,14,-13,-13,13,-13,-13,13,13,-13,13,-13,-14,13,-13,14,13,13,-14,13,-13,-12,13,-13,-13,13,-14,-13,13,-13,14,13,13,-13,13,-13,-13,13,13,13,13,-13,14,13,-13,13,13,-13,13,-13,14,12,-13,-13,13,13,13,13,-13,-13,14,-13,13,13,-13,13,-13,-13,13,13,13,13,-13,13,13,13,-13,13,-13,-13,13,-13,13,13,13,13,14,13,13,13,13,13,13,13,13,13,-13,13,13,-13,12,13,13,13,-13,13,13,13,13,13,-13,13,13,13,13,13,-13,13,13,13,13,13,-13,12,13,13,13,13,13,13,-13,13,-13,-13,13,13,13,13,13,13,13,13,13,13,13,13,13,12,13,13,13,13,13,13,13,13,-13,13,13,13,13,-13,13,12,13,-13,13,-13,13,-13,13,13,13,13,13,13,-13,12,13,13,13,13,13,13,13,-13,13,13,13,12,13,13,13,13,13,-13,13,13,13,-13,13,13,12,13,13,13,13,-13,13,-13,-13,13,13,-13,13,13,13,12,13,-13,13,13,13,-13,13,13,13,13,13,-13,13,13,13,13,13,-12,13,13,13,13,13,13,13,13,13,12,-13,13,13,-13,13,13,-13,13,13,13,13,-12,-13,13,13,13,13,-13,13,12,13,13,13,13,13,13,13,13,13,12,13,-13,-13,13,-12,13,13,13,-13,13,-13,-13,12,13,13,-13,13,13,12,-13,13,-13,13,13,-13,13,12,-13,13,13,13,13,-13,-12,13,13,-13,13,13,-12,13,-13,13,12,-13,13,13,13,13,-13,13,13,12,13,13,13,13,13,13,13,12,13,13,13,13,13,13,13,12,13,-13,13,13,13,-13,12,13,-13,13,13,-13,-13,13,12,13,13,13,13,-13,12,13,13,-13,13,13,12,13,13,-13,13,12,13,-13,13,13,12,-13,13,13,13,13,12,13,13,-13,13,12,13,13,13,13,13,-12,-13,13,13,-12,13,-13,13,-12,13,13,13,13,12,13,13,13,13,12,13,13,13,12,13,13,13,13,12,13,13,13,12,13,13,13,13,12,-13,13,13,13,12,-13,13,13,12,13,-13,13,12,13,13,13,12,-13,13,-13,13,-12,13,13,-13,-12,13,13,13,13,12,13,13,13,12,-13,13,13,13,12,13,13,13,12,13,13,13,-12,13,13,-13,12,13,13,13,12,-13,13,13,12,13,-13,13,12,13,13,13,12,13,13,13,12,13,13,13,13,12,-13,-13,12,13,13,13,-12,13,13,-13,13,12,13,13,-13,-12,13,13,12,13,13,13,-12,13,13,13,13,12,13,13,13,-12,13,13,-12,13,13,12,13,-13,-13,12,13,13,13,13,12,-13,-13,12,13,-13,12,13,13,13,12,13,13,12,13,13,13,12,13,13,12,13,13,13,12,13,-13,13,12,13,13,-13,12,13,13,13,12,13,13,13,-12,13,13,13,12,-13,-13,13,-12,13,13,-13,12,13,13,13,13,12,13,13,13,13,12,13,13,13,13,12,13,13,13,13,12,13,13,13,13,12,13,-13,13,12,-13,13,13,12,13,13,13,13,12,13,13,13,12,13,-13,13,-12,-13,13,13,12,13,13,13,12,13,13,12,13,13,13,-12,13,13,12,-13,13,12,13,13,13,12,13,13,12,13,13,13,12,13,13,12,13,13,13,12,13,13,12,13,13,12,13,-13,12,13,13,12,13,-13,13,12,13,13,12,13,13,-12,-13,13,13,12,13,13,12,13,-13,12,13,12,13,13,12,13,13,12,13,12,13,13,12,13,-13,12,13,-13,12,13,13,12,13,13,12,13,13,-12,-13,13,12,-13,12,-13,13,12,13,12,13,-13,13,12,13,13,12,13,-13,12,13,12,-13,13,13,12,13,-13,12,13,-13,13,-13,-12,13,13,12,-13,13,12,-13,-13,13,12,-13,13,13,-13,12,-13,13,-12,13,13,12,-13,13,12,13,13,13,12,13,-13,12,13,-13,12,-13,12,-13,-13,12,13,-13,12,-13,13,13,-12,13,13,-12,13,13,12,13,-13,-13,12,13,13,13,13,12,13,13,13,12,-13,13,-13,-12,13,-13,13,12,13,13,13,13,12,13,13,13,-12,13,13,13,12,13,-13,13,12,13,13,13,13,12,13,13,13,13,12,13,13,13,13,12,13,13,13,13,-13,13,12,13,13,13,13,13,13,13,12,13,13,13,13,-13,12,13,13,13,13,12,13,13,13,13,13,12,13,13,13,13,12,13,-13,13,13,13,13,12,13,13,13,13,13,13,13,13,13,12,13,13,13,13,13,13,12,13,13,-13,-13,13,13,13,13,-13,13,13,12,13,13,13,13,-13,13,13,13,-13,13,13,13,12,13,13,13,-13,13,13,13,13,-13,13,13,13,13,12,13,13,-13,-13,13,13,13,13,13,-13,13,-13,13,13,13,13,13,13,13,13,13,13,-13,-13,13,13,-13,13,13,13,13,13,13,13,-13,13,13,13,-13,13,13,-14,13,13,-13,13,13,13,13,13,13,14,13,13,-13,-13,13,-13,-13,13,-13,14,13,-13,-13,13,13,13,13,14,-13,13,-13,13,13,14,13,13,-13,13,14,13,13,13,13,-13,14,13,-13,13,-13,13,13,14,13,-13,13,14,13,13,13,14,13,13,13,13,14,13,13,13,14,13,13,13,13,14,13,-13,13,14,13,13,14,13,13,-13,14,13,-13,14,13,13,14,13,13,13,14,-13,13,13,-14,13,13,14,13,13,13,14,13,13,14,13,13,14,13,13,13,14,13,13,14,13,13,14,13,13,14,13,13,13,-14,-13,13,14,13,13,14,13,13,14,13,13,14,13,13,14,13,13,13,14,13,13,14,13,13,-14,13,13,14,13,13,-14,13,14,13,13,14,-13,13,-14,-13,13,14,-13,13,-14,13,13,-14,-13,14,-13,-13,14,-13,13,14,-13,-13,14,13,-13,-14,13,14,-13,14,-13,-13,14,-13,-14,13,14,-13,14,13,-14,13,14,13,13,-14,13,14,13,14,13,14,-13,14,-13,14,13,14,13,13,14,13,14,13,14,13,14,13,14,13,14,13,14,-13,-13,14,-13,-14,13,14,13,14,13,-14,13,13,14,13,14,-13,14,13,14,13,13,14,13,14,13,14,13,14,13,14,13,14,13,14,13,14,-13,14,13,-14,14,13,-14,13,14,-13,14,13,14,-14,13,14,13,14,13,14,13,14,14,13,14,13,14,13,14,13,14,14,13,14,14,13,14,-13,-14,14,13,14,13,14,14,-13,14,14,13,14,14,13,14,-13,14,14,13,-14,14,13,14,14,13,14,14,13,-14,14,14,13,-14,14,13,14,14,13,14,14,13,-14,14,14,13,14,14,14,14,13,14,14,14,13,14,14,14,13,14,14,14,-14,14,13,14,14,14,14,14,13,14,-14,14,-14,14,14,13,14,14,14,14,14,14,14,14,13,-14,-14,14,-14,-14,14,-14,14,14,14,14,-14,14,-14,14,14,15,14,14,14,14,14,14,15,-14,14,14,15,14,-14,15,14,14,15,14,-14,15,14,-14,-15,14,-14,14,-14,14,-14,15,14,-14,14,15,14,14,15,14,14,14,15,14,14,14,15,14,14,-15,14,14,15,14,-15,-14,-14,15,14,14,15,14,15,14,14,15,14,15,14,15,14,15,-14,-15,-14,15,14,15,14,15,14,15,14,15,14,-15,14,15,14,15,15,14,15,14,-15,14,15,14,15,-14,-15,15,-14,15,14,15,14,15,15,14,15,14,15,14,15,15,14,-15,15,14,15,15,-15,14,15,-15,15,15,-15,-15,15,15,-15,15,16,15,-15,-15,-14,15,-15,15,14,15,15,-15,-15,15,-15,15,15,15,15,15,-15,15,15,-14,15,15,-15,-15,-15,15,16,-15,15,15,15,-15,15,15,15,16,15,15,15,-15,15,16,15,15,15,15,16,15,15,15,15,-16,-15,-15,15,16,15,15,-16,15,-16,15,15,16,-15,-15,16,15,16,-15,16,-15,16,15,16,16,15,16,15,16,-16,15,-16,16,15,16,15,16,16,15,16,16,-15,-16,-16,16,-16,-16,15,16,16,16,16,16,-16,16,15,16,16,16,16,-16,16,16,16,16,16,16,16,-16,16,16,16,-17,-16,16,-16,-16,16,-17,16,16,16,-16,-16,-16,16,-17,-16,16,-17,16,16,-16,17,16,16,-17,16,-16,17,16,17,16,16,-17,-16,17,16,17,-16,17,16,17,-16,17,16,16,-17,16,17,-17,-16,17,-17,16,-17,16,17,-17,16,17,-17,16,17,-17,16,17,-17,-17,16,-17,17,-17,16,17,17,17,-17,16,17,17,16,-17,-17,-17,17,17,17,16,17,17,-17,17,17,-17,17,18,-17,-17,17,17,17,-17,-17,17,17,17,-17,18,17,17,17,-18,17,17,17,-18,-17,-18,17,-18,17,17,18,-17,-18,17,-18,-18,17,18,18,17,18,18,17,-18,18,18,-18,18,-18,18,-18,-18,18,18,-18,18,-18,-19,-19,-19,-19,-19,9546,-19,-19,18,-18,-17,-17,-17,-16,-17,15,-16,-15,-16,15,-15,-14,-15,14,-14,-15,-14,14,14,-14,15,14,14,14,14,14,14,14,14,-15,14,-14,14,-15,14,-15,-14,14,15,-14,-15,15,14,-15,14,15,-15,-14,15,15,15,-14,15,15,15,15,14,15,-15,14,15,14,-15,14,15,-14,-14,14,-14,-14,-14,14,13,-14,14,-13,-13,13,-14,-13,13,-13,-12,13,13,13,-12,-13,13,12,13,13,-12,13,12,13,12,13,-12,12,13,12,-12,-13,12,-12,-12,12,-12,13,-12,-12,12,-11,12,-12,-12,12,-11,12,-12,11,-12,-11,12,-11,12,-11,12,-11,-11,11,-12,11,-11,11,-11,-11,11,-11,11,-11,11,-10,11,-11,11,-10,11,11,-10,11,-11,10,-11,11,10,11,-10,11,10,11,-10,11,-10,10,-11,-10,10,-11,10,-10,11,-10,10,-10,10,-10,10,-10,10,-10,10,-10,10,-10,10,-10,10,-9,10,-10,10,-10,9,-10,10,-9,10,-10,10,9,-10,10,-9,10,-9,10,-9,10,-10,9,-10,9,-10,9,-9,10,-9,9,-10,9,10,-9,9,-9,10,-9,9,-9,9,-9,10,-9,9,9,-9,9,-9,9,-9,9,-9,9,-9,9,9,-9,8,-9,9,-9,9,-9,9,9,-8,9,-9,9,9,8,9,-9,9,-8,9,-9,9,-8,9,9,-9,8,-9,9,-8,9,9,-8,9,-9,8,-9,9,-9,9,9,-9,9,-9,9,-9,10,-9,9,-10,9,-10,9,-10,10,9,-10,10,-10,10,-10,10,-10,10,-10,10,-10,-11,10,-11,10,-11,10,-11,11,-10,11,-11,11,-11,-11,11,-12,11,-11,12,-11,-12,11,-12,12,-12,11,-12,-13,12,-12,-12,13,-12,13,-12,-13,13,-13,-13,13,-13,-14,13,-14,-13,14,-14,-14,14,-14,-15,-14,15,-14,-15,-15,16,-15,-15,-16,16,-15,-17,-16,-16,17,-16,-17,-17,-18,-17,-18,-17,18,-18,-17,-18,18,-17,-18,-17,18,-17,-17,-16,16,16,16,-15,-15,-15,15,-15,-14,-15,15,-14,-14,15,14,-15,-15,15,-15,-16,-16,-16,16,-17,-16,-16,-16,16,-15,-15,-15,-15,15,-14,-15,15,14,-15,-15,15,-15,-15,-16,15,-15,-16,-15,-15,15,-15,-15,-15,15,-14,-15,14,-15,-14,15,14,15,15,-14,15,14,15,14,15,-14,15,14,-15,-14,14,14,-15,-14,14,-14,14,14,14,14,14,14,14,-14,14,14,-14,14,14,-13,14,14,-14,14,13,-14,14,13,-14,13,14,-14,13,14,13,14,13,14,13,14,13,-13,-14,13,13,-14,13,13,-14,13,13,13,13,-13,13,13,14,13,13,-13,13,13,13,13,-13,13,13,13,-13,12,13,-13,13,13,13,12,-13,13,12,-13,13,12,-13,13,12,13,12,13,13,-12,13,12,13,12,13,-12,12,-13,12,13,-12,12,-13,-12,12,13,-12,12,-12,13,12,-12,13,12,12,-12,12,13,-12,-12,12,-12,12,12,-12,12,12,12,-12,-12,12,12,12,-12,12,12,-12,12,11,12,12,12,12,12,-12,12,11,12,-12,12,-12,11,12,12,12,-11,12,12,11,12,-12,12,11,-12,12,11,12,-12,-11,12,12,11,-12,-11,12,12,11,12,11,-12,-12,11,12,11,12,-11,12,-11,12,11,12,11,12,11,12,11,-12,11,11,-12,11,12,11,12,11,11,12,11,-11,12,11,12,11,11,12,11,11,12,11,12,-11,11,12,11,11,12,-11,11,11,-12,11,11,11,-12,11,11,11,11,-12,11,11,11,11,12,11,-11,11,11,11,12,11,-11,11,11,11,11,11,12,11,11,11,11,11,11,11,-11,11,-12,11,-11,11,11,-11,11,11,11,11,11,-11,11,11,11,11,11,11,11,11,-10,11,11,-11,11,-11,11,11,11,11,11,-11,-11,11,-11,10,11,11,11,11,11,11,11,-11,11,10,11,-11,11,-11,11,-11,10,-11,11,11,11,10,-11,11,11,10,-11,11,11,10,11,11,11,10,11,11,10,-11,11,10,11,-11,10,11,11,-10,-11,11,10,11,11,10,-11,10,11,11,-10,11,10,11,-11,-10,11,10,11,-11,10,-11,10,11,10,-11,10,11,11,10,11,10,-11,10,11,10,-11,10,11,10,11,10,10,11,-10,11,10,11,-10,11,-10,11,10,11,11,10,11,-10,11,-10,10,-11,10,-11,10,-10,11,-10,10,-11,10,-10,10,-11,10,-10,10,11,10,10,-11,10,-10,10,11,10,-10,11,-10,11,10,10,11,10,-10,11,10,10,11,10,-10,10,-11,10,-10,-10,11,10,10,10,10,-11,10,-10,10,10,10,-11,10,10,10,10,10,10,11,10,10,10,10,10,10,-10,11,10,10,10,10,-10,11,-10,10,-10,10,10,11,-10,10,10,10,10,10,-11,10,-10,10,-10,10,-10,10,10,10,10,10,-10,10,-10,10,10,10,-10,10,10,10,-10,10,10,10,10,10,-10,10,-10,-10,10,-10,10,10,10,10,10,-10,10,10,10,10,10,10,10,-10,10,10,10,10,10,10,10,10,10,10,9,10,10,10,10,10,10,10,-10,10,10,10,9,10,-10,10,-10,10,-10,10,9,10,10,10,10,10,-10,9,10,10,-10,10,-10,9,-10,10,10,10,10,9,-10,10,10,10,9,10,-10,10,10,9,10,10,10,9,-10,10,10,10,-9,10,10,10,9,10,-10,10,10,9,10,10,9,10,10,10,9,10,10,-9,10,10,9,-10,10,-10,9,10,10,9,10,10,9,10,10,9,10,10,9,10,10,-9,10,9,10,10,-9,10,9,10,10,9,-10,9,10,10,9,10,9,10,-9,10,9,10,-9,10,-9,10,10,9,10,9,10,9,10,9,10,-9,10,-9,10,-9,10,9,10,9,10,-9,10,9,10,9,10,9,10,9,-9,10,9,10,9,10,-9,10,9,9,-10,9,-10,9,10,9,9,-10,9,-10,9,9,10,9,10,9,10,-9,9,10,9,9,10,9,-9,10,9,10,9,9,-10,9,9,10,-9,9,9,10,9,9,10,9,9,10,9,-9,10,9,9,9,10,9,-9,9,-10,9,-9,10,9,9,-9,10,-9,9,-10,9,9,-10,9,-9,9,10,9,9,9,-10,9,-9,9,-10,9,9,-9,9,-10,9,-9,9,-9,10,-9,9,-9,9,9,-10,9,9,9,-9,9,9,10,-9,9,9,-9,9,-9,9,-10,9,9,9,-9,9,9,10,9,9,9,-9,9,-9,10,9,9,9,9,9,-9,9,-10,9,9,9,-9,9,-9,9,9,-9,9,9,9,9,10,-9,9,9,9,9,9,9,9,9,9,9,-9,9,9,9,9,-9,9,-9,9,9,9,-9,9,9,9,9,-9,9,-9,9,-9,9,9,9,9,-9,9,8,9,9,9,9,9,9,9,9,9,9,9,9,9,9,9,9,9,9,9,-9,8,9,9,-9,9,9,-9,9,-9,9,-8,9,-9,9,9,9,9,9,8,9,9,9,9,9,9,9,-8,9,9,9,-9,9,9,9,8,9,9,-9,9,9,9,8,-9,9,9,9,8,9,-9,9,9,8,9,9,9,8,9,9,9,8,9,9,9,9,-8,9,9,-9,9,-8,9,9,9,9,8,9,-9,9,-9,9,-9,9,-10,9,-9,9,10,-9,9,-10,9,-10,10,-9,10,-10,9,-10,10,-10,10,-10,10,-10,10,-10,10,-11,10,-10,11,-10,11,-10,11,-11,-10,11,-11,11,-11,12,-11,11,-12,-11,12,-11,12,-12,-12,12,-12,12,-12,-13,12,-13,12,-13,-13,13,-13,-13,13,-14,-13,14,-13,-14,14,-14,-15,-14,15,-14,-15,-15,15,-15,-16,-15,16,-16,-16,-16,-15,15,-15,-15,14,14,-15,-14,14,-15,-14,-15,15,-15,-15,-16,15,-16,-15,-16,-16,15,-15,-15,-15,14,-15,-14,-15,15,-15,-15,-15,15,-16,-15,-16,15,16,-15,-15,15,-15,-15,-15,15,-15,-15,-15,15,-15,-16,15,15,15,-16,-15,15,15,-15,15,-15,15,14,15,-15,15,15,-14,15,15,15,-15,15,-15,-15,-16,-15,16,-15,-16,-15,15,-15,-15,15,15,-16,-15,-15,-16,15,16,15,-15,15,-16,-15,15,15,-15,16,-15,15,16,-15,15,15,16,-15,15,15,15,16,15,15,15,-16,15,15,15,-16,-15,15,15,15,16,15,15,16,-15,15,15,16,-15,15,15,15,16,15,15,15,16,15,15,15,15,15,16,15,15,15,15,16,15,15,15,15,16,15,15,15,15,15,15,15,16,15,15,15,-15,15,15,15,15,16,15,15,-15,15,15,-15,15,15,15,15,16,15,15,15,15,15,15,15,15,15,15,-15,15,16,-15,14,15,15,15,15,15,15,15,15,-15,15,15,15,-15,15,15,15,15,15,15,-15,15,15,-15,-15,15,15,-15,-14,15,15,15,-15,-15,15,-15,15,-15,15,15,-15,15,14,15,15,-15,15,15,-15,15,15,15,14,15,15,15,15,15,15,14,15,15,15,15,15,14,15,15,15,15,15,-14,15,15,15,-15,15,-14,15,15,15,14,15,15,15,15,14,15,15,15,14,-15,15,14,15,15,-15,14,15,15,15,14,15,-15,14,15,15,14,15,15,14,-15,15,-15,14,-15,14,-15,-15,14,15,14,15,15,-14,15,15,14,-15,14,15,14,-15,-14,15,15,14,15,14,15,-14,-15,14,-15,14,15,14,-15,14,15,-14,15,14,15,-14,15,14,-15,14,15,14,15,14,-15,14,14,15,14,-14,15,-14,15,14,14,15,14,14,-15,14,-15,14,-14,14,15,14,14,15,-14,14,15,14,14,15,14,-14,15,14,14,14,15,14,-14,15,14,-14,-15,14,14,14,14,15,14,-14,14,15,14,14,14,-14,15,14,-14,-14,14,14,-15,14,14,-14,15,14,14,14,-14,14,14,-14,15,14,14,14,14,14,14,15,14,14,14,14,14,14,14,14,14,15,14,-14,-14,14,14,-14,15,14,-14,-14,14,14,14,14,14,14,14,14,14,-14,14,14,14,14,-14,14,14,14,14,14,14,14,-14,14,14,14,-14,14,14,14,14,14,-14,14,14,-14,14,14,14,-14,14,-14,-14,14,-14,14,14,14,14,14,14,-14,-14,14,14,13,-15,13,14,14,15,13,15,14,14,-13,14,14,-14,14,14,14,-14,14,14,14,14,14,14,14,14,-14,14,14,14,-14,14,14,14,14,14,-14,-14,14,14,13,14,14,-14,14,14,14,15,14,14,14,-13,14,14,14,14,-14,14,14,14,14,-15,14,-14,14,14,-13,14,14,14,14,14,14,-14,14,14,14,15,13,14,-14,14,14,14,-14,14,-14,14,-14,14,14,14,14,14,14,14,-14,14,14,14,14,-14,14,14,14,14,14,14,14,14,14,14,14,14,-14,-14,14,-14,14,14,14,-14,14,-14,14,-14,14,14,14,14,14,-14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,-14,14,14,-14,14,14,14,14,13,15,13,14,14,14,14,-14,-14,14,14,14,14,14,14,-14,14,14,14,14,14,14,-14,14,14,-14,14,14,-14,14,14,14,-14,13,-14,14,14,14,14,14,14,-14,-14,14,14,-14,13,-14,14,14,14,14,-14,14,14,14,13,14,14,14,14,14,14,14,-14,14,14,13,14,14,14,14,14,14,14,14,13,14,14,14,14,14,14,14,14,13,14,-14,14,14,14,-14,14,14,14,-14,13,14,-14,14,14,13,14,14,-14,14,14,14,13,14,-14,-14,13,14,14,14,-13,-14,14,14,-14,14,14,-13,-14,14,-13,14,14,-14,13,-14,14,14,14,13,-14,-14,13,14,-14,13,14,-14,13,14,-14,14,13,14,14,14,-13,-14,13,14,13,14,13,-14,14,-14,-13,14,-14,-13,14,-14,-13,-13,14,13,14,13,-14,-14,13,-14,14,13,14,-13,14,-13,14,13,14,13,14,14,-13,14,13,-14,-14,13,-14,13,14,-13,14,13,14,13,14,-13,14,13,14,13,14,-13,13,14,-13,13,14,-13,-13,14,13,14,13,14,-13,13,-14,-13,13,14,-13,13,14,13,14,13,-13,14,13,13,14,13,13,14,-13,-13,13,14,-13,14,13,13,14,13,-14,13,13,13,14,-13,-13,14,-13,-13,13,14,13,13,14,13,13,-14,13,13,13,14,13,-13,-13,13,14,-13,13,14,13,13,13,14,13,-13,13,14,13,-13,13,13,14,13,13,14,13,13,13,13,-14,13,13,13,-13,14,13,13,13,14,-13,13,-13,14,13,-13,13,13,13,14,13,13,13,13,14,-13,13,-13,14,13,-13,13,13,14,13,13,13,13,14,13,13,13,-13,-13,14,13,13,13,13,14,13,13,13,14,13,13,13,13,14,-13,-13,13,13,14,13,13,13,13,14,13,13,-13,-13,14,13,13,13,-14,-13,13,-13,-13,14,-13,13,13,-14,-13,13,-13,-14,13,-13,13,14,-13,-13,13,-14,-13,13,-13,-14,13,-13,13,14,-13,-13,13,-14,-13,13,-13,-14,13,-13,14,13,-14,-13,13,-13,14,13,-13,13,14,-13,-13,13,-14,13,13,-14,-13,13,-14,-13,13,-13,-14,13,-14,-13,13,-14,13,14,-13,-13,14,-13,13,13,-14,-13,13,-14,-13,14,-13,14,13,-13,-14,13,-14,-13,13,-14,-13,14,-13,-14,13,-14,-13,14,13,14,-13,13,-14,13,14,13,-14,13,-13,14,13,-14,13,14,13,-14,13,-14,13,14,13,-14,13,-14,-13,13,14,13,14,13,14,13,-14,13,13,14,13,14,13,-14,13,-14,13,14,13,-14,-13,14,-13,14,13,-13,14,13,14,13,14,-13,14,13,14,-13,14,13,14,13,14,-14,13,-14,-13,14,-13,-14,13,-14,-13,-14,13,-14,13,14,-13,14,13,-14,-13,14,-14,13,14,-13,14,14,-13,14,13,-14,13,14,-13,-14,-13,14,13,-14,14,-13,14,13,-14,-13,14,-13,-14,13,14,-14,13,-14,13,14,13,-14,14,-13,14,-14,13,14,-13,14,-13,14,14,-13,14,13,-14,-13,14,-14,-13,14,-13,14,13,-14,-13,14,-14,-13,14,13,-14,-13,14,-13,14,14,-13,-14,13,-14,-13,14,-13,14,13,-14,-13,14,-13,13,14,-13,14,13,-14,-13,14,13,13,14,13,14,13,14,-13,-14,13,-13,14,13,-14,-13,14,-13,-13,14,-13,-14,13,-14,-14,13,13,-14,13,-13,-14,13,-13,14,13,-14,13,13,14,13,14,-13,-13,13,14,13,13,14,-13,13,14,-13,14,-13,13,14,13,13,14,-13,13,13,-14,13,14,13,13,13,14,13,13,-14,13,13,13,14,13,13,-14,13,13,13,14,-13,13,13,14,13,13,13,14,13,13,13,13,14,13,13,13,-14,13,13,13,13,13,14,13,13,13,13,-14,-13,13,13,-13,13,13,13,14,-13,13,13,-13,-14,13,13,-13,13,13,13,-14,13,13,13,-13,13,-13,13,14,13,13,13,-13,13,13,13,13,13,-13,13,13,13,-13,13,13,13,13,13,14,13,-13,13,-13,12,14,-13,13,13,13,13,13,13,-13,13,13,-12,13,-13,13,13,13,13,13,13,13,13,-13,13,13,13,13,13,13,13,12,13,13,13,13,13,13,13,13,13,13,-13,13,12,-13,13,13,13,13,12,13,13,-13,-13,13,13,12,13,-13,13,13,12,13,13,13,13,12,-13,13,13,13,13,12,-13,13,13,12,13,13,13,13,-13,12,13,-13,13,-13,-12,13,-13,13,12,-13,13,-12,-13,13,13,-12,13,13,-12,13,13,13,-12,-13,13,12,-13,13,13,13,12,13,13,12,-13,13,13,12,13,-13,-12,13,13,13,-12,-13,13,12,-13,13,12,13,13,12,13,-13,13,12,13,13,12,13,13,13,12,13,-13,12,13,13,12,13,13,-12,13,13,12,13,13,13,12,-13,13,12,-13,13,-12,13,13,12,13,13,13,12,13,13,12,13,13,-12,13,13,12,13,13,12,-13,13,13,12,13,13,12,-13,13,13,12,13,13,-13,12,-13,-13,13,-12,-13,13,12,13,13,13,12,-13,-13,13,13,-13,12,13,13,13,-12,-13,13,13,13,-13,12,13,13,-13,13,-13,-12,13,-13,-13,13,13,12,13,13,13,13,-12,13,13,13,13,13,13,13,13,12,13,13,13,13,13,13,13,12,13,13,-13,13,-13,-13,13,13,13,13,-13,13,12,13,13,-13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,-13,13,13,13,13,13,-13,13,13,-13,14,13,13,13,13,13,13,13,13,13,13,13,13,13,-14,13,13,13,13,13,-13,14,13,13,13,13,-13,13,13,14,13,-13,-13,13,-13,-13,14,13,13,13,-13,-13,13,14,-13,13,13,13,14,-13,13,13,-13,13,-13,-14,13,-13,13,13,-13,-13,14,13,13,13,-13,-13,14,13,-13,13,13,13,13,-13,-14,13,-13,13,13,-13,13,14,13,-13,13,13,13,13,13,14,13,-13,13,13,-13,13,-13,-14,13,-13,13,13,13,-13,13,14,-13,13,-13,-13,13,-13,14,13,13,13,13,13,-13,14,13,-13,13,13,13,13,13,13,-14,-13,13,-13,13,13,-13,13,14,-13,-13,13,13,-13,13,13,13,14,-13,-13,13,-13,-13,13,13,-14,13,-13,-13,13,13,-14,13,13,13,13,-13,14,13,-13,13,13,13,13,-13,-13,13,-14,13,13,13,-13,13,13,13,14,-13,13,13,-13,-13,13,-13,-14,13,-13,-13,13,13,13,13,13,13,14,-13,13,-13,-13,13,-13,13,13,13,13,14,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,-14,-13,13,-13,13,13,-13,13,-13,13,14,-13,-13,13,13,-13,13,-13,-13,14,-13,-13,13,-13,-13,13,-13,13,13,-13,-13,13,14,-13,13,-13,13,13,-13,13,-13,-14,13,13,13,13,-13,-13,13,-13,-13,13,-13,13,13,-13,13,14,-13,-13,13,-13,-13,13,-13,13,13,-13,13,-13,14,13,-13,-13,13,13,-13,13,-13,14,12,-14,-13,13,13,-13,13,-13,13,13,-13,-13,13,13,13,13,13,13,13,13,13,13,13,13,12,13,13,-13,-13,13,-13,13,13,-13,13,-13,-13,13,-13,-13,13,-13,-13,13,-13,13,13,-13,-13,13,13,-13,13,-13,13,13,-13,13,-13,13,13,-13,-13,13,12,-13,13,-13,13,13,13,13,13,-13,13,13,13,12,13,-13,13,13,13,13,13,-13,13,12,13,13,-13,13,13,13,13,13,13,12,13,13,13,13,13,13,13,13,12,-13,13,-13,13,13,13,13,13,13,12,13,13,13,13,13,13,13,12,13,13,-13,13,-13,-13,13,-13,13,13,12,13,13,13,-13,13,-13,13,-13,-13,12,-13,-13,13,13,13,13,13,12,13,13,13,13,13,13,13,13,13,12,13,13,13,13,13,13,13,12,13,13,13,13,13,13,13,13,12,13,13,13,13,13,-13,13,13,-13,12,13,13,13,13,13,13,13,12,13,13,13,13,13,13,13,13,13,12,13,13,13,-13,13,12,13,13,-13,13,13,13,12,13,-13,13,-13,13,13,13,13,13,12,-13,13,-13,13,13,13,13,13,12,13,-13,-13,13,13,13,13,13,13,12,13,13,13,13,13,13,13,12,13,-13,13,-13,13,13,12,13,13,13,13,13,13,12,13,13,13,13,-13,13,13,13,13,12,13,13,13,13,13,-13,13,-13,-12,13,13,13,13,12,-13,13,-13,13,13,13,13,13,13,13,13,-12,13,13,-13,13,13,-13,13,-12,13,13,13,13,-13,12,13,13,-13,13,-13,13,13,13,13,13,-13,13,-12,-13,13,13,13,13,-13,-12,13,13,-13,13,13,13,13,-12,13,13,13,13,-13,13,12,13,13,13,13,13,12,-13,13,-13,13,12,13,13,13,12,13,13,13,13,-13,-12,13,13,-13,13,12,13,13,13,-13,12,-13,13,-13,12,13,13,13,12,-13,-13,13,13,12,13,-13,13,-13,12,13,13,-13,13,-12,13,13,13,13,12,-13,13,-13,-12,13,13,12,13,13,-13,12,13,13,13,13,12,13,13,13,12,13,13,12,13,-13,-13,13,-12,13,13,-12,13,13,13,-12,13,13,13,12,-13,13,13,-12,13,-13,12,13,-13,13,13,-12,13,13,-13,12,-13,-13,12,13,13,12,-13,13,-13,-12,13,13,13,13,12,-13,13,-12,13,-13,12,13,-13,12,13,-13,13,-12,13,13,-13,12,13,-13,12,13,13,12,-13,-12,13,-13,-13,12,13,-13,13,12,13,13,-12,13,-12,-13,12,13,-13,12,-13,13,-12,-13,13,-12,-13,13,12,-13,12,-13,13,12,13,13,-12,13,13,12,-13,13,12,13,13,-12,13,12,13,13,12,13,12,-13,13,12,13,13,12,-13,13,-12,13,12,13,13,-12,-13,13,-12,13,13,-12,13,-13,12,13,12,13,13,12,13,-13,12,13,-13,12,13,13,12,13,12,13,13,12,13,12,-13,13,12,13,13,12,13,13,-12,13,12,13,13,12,13,-12,-13,13,12,-13,13,12,13,13,12,13,13,-12,13,-12,-13,13,12,13,-13,-12,13,-13,13,12,-13,-13,12,-13,13,12,13,13,-12,-13,13,12,13,13,13,12,-13,13,12,-13,-13,12,13,13,12,-13,13,-13,12,13,13,-13,12,13,-13,12,-13,13,12,-13,13,13,12,13,-13,13,12,13,-13,13,-12,13,13,12,13,13,13,13,12,13,13,13,12,13,13,13,13,-12,13,13,12,13,13,13,13,-12,13,-13,-13,13,12,13,13,13,13,12,13,13,13,13,13,12,13,13,13,-13,13,13,12,13,13,-13,13,-13,12,13,13,13,-13,-13,13,-13,-12,13,13,13,13,13,13,13,13,12,13,13,13,13,-13,13,13,13,13,-13,13,13,13,13,13,-13,-13,13,13,13,13,13,13,13,13,13,-13,-13,13,13,-14,13,13,13,13,13,13,13,13,13,13,13,14,13,13,13,13,-13,13,-13,-13,13,-14,-13,13,-13,-13,13,-13,-13,13,-13,13,13,14,-13,13,13,-13,13,13,-13,14,-13,13,13,-13,13,14,-13,-13,13,13,14,-13,13,13,13,13,13,-14,13,13,-13,-13,14,-13,-13,13,-13,-14,13,-13,13,13,-13,-14,13,13,13,13,-13,13,13,-13,-14,13,13,13,13,13,13,13,13,13,13,13,13,14,13,13,13,-13,13,14,13,13,13,13,14,-13,13,13,-13,13,13,13,13,13,-13,-13,13,14,13,13,-13,13,13,-13,13,13,-13,13,13,-13,13,-13,13,13,-13,13,13,13,13,13,13,-13,13,-13,13,13,13,13,13,-13,14,13,13,13,-13,13,13,-13,13,13,12,-14,13,13,-13,13,-13,13,13,13,-13,13,13,13,13,13,13,13,13,13,13,-13,13,13,13,13,13,13,13,-13,13,13,13,13,13,13,13,13,12,13,13,13,13,13,13,13,13,13,13,-13,-13,13,13,13,13,13,13,-13,-13,13,13,13,13,13,13,12,13,13,13,13,-13,13,13,13,13,13,13,12,-13,13,13,13,13,13,13,13,-13,13,13,-12,13,13,13,13,12,13,13,-13,13,13,12,13,13,13,13,-13,12,13,-13,12,13,-13,13,13,-13,13,12,13,13,13,-13,13,12,-13,13,12,13,13,12,13,13,13,12,-13,-13,12,-13,-13,12,-13,13,-12,13,12,13,12,13,13,-12,13,-12,13,-13,12,13,-13,-12,13,13,12,-13,-12,13,13,-12,13,12,13,12,-13,13,12,13,12,-13,12,13,12,13,12,13,12,13,12,13,12,13,12,13,12,13,-12,13,12,12,-13,12,12,13,-12,13,-12,13,-12,12,13,-12,12,13,-12,12,13,12,12,12,13,-12,-12,13,12,12,13,12,12,12,13,12,12,13,12,-12,12,-13,-12,12,12,12,13,12,12,12,12,13,-12,12,-12,12,12,-13,12,12,12,12,12,13,12,-12,12,12,12,13,12,12,12,12,13,-12,12,-12,12,-12,12,12,-12,12,12,12,12,12,-12,12,12,12,12,-12,12,-12,12,12,12,12,-12,12,12,-12,12,-12,12,12,12,11,-12,12,-12,12,-12,-12,11,-12,12,-12,-12,12,-11,12,-12,12,12,-12,11,-12,-12,12,-11,12,-12,11,12,-12,12,11,12,12,12,11,-12,12,-11,12,12,12,11,12,12,11,-12,12,-11,12,-12,12,11,-12,12,-11,12,12,-12,11,-12,12,11,-12,12,-11,12,-12,-11,12,-12,12,11,12,-12,-12,11,-12,12,-11,-12,12,11,12,-12,-11,12,12,12,-11,12,-12,11,12,-12,12,-11,12,12,-11,12,-12,-12,11,-12,12,11,12,12,12,11,12,12,-12,-11,12,-12,11,-12,-12,12,11,12,12,12,-11,-12,12,-12,11,-12,12,12,12,11,-12,12,12,12,12,-11,12,12,12,12,12,12,12,11,12,12,12,-12,-12,12,-12,12,-12,-12,12,12,12,-12,12,12,-12,12,-12,12,12,-12,12,13,12,12,12,12,12,-12,12,-12,13,12,12,12,-12,12,12,-13,12,12,-12,13,12,-12,12,12,13,12,-12,12,12,13,-12,12,13,-12,-12,13,12,12,12,-13,12,12,12,-13,-12,12,13,-12,12,-13,12,12,13,12,12,13,12,-12,13,12,-13,12,13,12,-12,13,12,-13,12,13,12,13,12,-13,12,13,-12,13,-13,12,13,13,12,13,12,13,-12,13,13,12,13,12,-13,13,12,13,13,12,13,12,13,13,12,13,12,13,-13,12,-13,13,-12,13,13,13,-12,13,13,-13,12,13,13,13,12,13,13,-13,13,12,-13,13,13,-13,12,13,13,13,12,13,-13,-13,13,13,12,13,13,13,12,13,13,13,13,12,13,13,13,12,13,13,13,13,12,13,13,13,-12,13,13,-13,12,13,-13,13,-12,13,13,-13,12,13,-13,13,-12,13,13,-13,13,13,-13,12,-13,-13,12,13,-13,13,13,-12,13,13,13,-13,-13,13,12,13,13,-13,-12,13,13,-13,12,13,13,-13,13,13,12,-13,13,-13,12,13,-13,13,12,-13,13,-13,13,12,13,13,13,-12,13,13,13,12,-13,13,13,12,-13,13,13,12,13,13,13,13,12,13,13,13,12,13,13,13,-12,-13,13,-13,13,12,13,13,-13,12,13,-13,13,13,13,-12,13,-13,13,-13,-12,13,13,12,13,13,-12,13,13,13,-13,13,12,13,-13,13,-12,-13,13,12,-13,13,12,13,-13,13,12,-13,-13,13,-13,12,13,13,13,12,13,13,12,13,13,13,12,13,13,13,12,-13,13,13,12,13,-13,12,13,-13,12,13,-13,13,12,13,13,13,-12,13,-13,12,13,-13,12,13,-13,13,12,13,13,-12,13,13,12,13,13,12,13,13,-12,13,-13,13,12,-13,13,13,12,13,13,-12,13,13,12,13,13,12,13,-13,12,13,13,13,-12,13,13,12,13,13,-12,13,13,12,13,13,12,-13,13,12,13,13,12,13,13,12,-13,13,-12,13,13,12,13,13,12,-13,13,12,13,13,-12,13,-13,12,13,13,12,13,13,12,13,13,12,13,-13,12,13,-13,12,13,13,12,13,13,-12,13,13,-13,12,13,-12,13,13,13,12,-13,13,13,12,-13,13,12,13,-13,12,13,13,12,13,-13,13,12,13,13,-12,13,13,12,13,13,12,13,13,12,13,13,12,13,13,12,13,13,12,-13,-13,12,-13,-13,12,13,13,12,13,13,12,-13,12,13,13,12,13,13,12,-13,13,-12,13,12,13,13,12,13,12,13,-13,12,-13,13,12,13,12,13,13,12,13,-13,12,13,12,13,13,12,13,-13,12,13,12,13,13,12,13,12,13,13,-12,13,13,13,12,13,-12,13,13,12,13,13,12,13,-13,12,13,13,12,-13,13,-12,-13,13,-12,-13,12,13,13,12,13,13,12,13,12,-13,13,13,12,13,12,-13,13,12,13,13,12,-13,13,12,13,13,12,13,13,13,12,13,-13,12,13,13,12,13,12,13,13,12,13,13,12,13,13,12,13,13,12,13,13,12,-13,13,12,13,13,12,13,13,12,13,13,13,12,13,13,12,-13,13,12,13,12,13,13,12,-13,13,12,13,13,-12,13,13,12,13,13,12,13,12,13,13,-13,-12,13,13,12,13,12,13,13,12,13,13,12,13,13,12,13,-13,12,13,-13,12,13,12,13,13,12,13,13,12,13,13,12,-13,13,-12,13,13,12,13,12,13,13,12,13,13,12,13,13,-12,13,13,-12,-13,13,-12,13,12,-13,13,-12,13,12,13,13,12,-13,13,-12,13,13,12,-13,12,13,13,12,-13,13,12,-13,13,12,13,12,-13,13,12,-13,12,13,-13,12,13,13,12,13,13,12,13,12,13,13,12,13,12,13,13,12,13,13,12,13,12,13,-13,12,13,12,13,-13,12,13,12,13,13,12,13,-12,13,13,12,13,12,13,12,13,-13,12,-13,-12,13,13,12,13,12,13,13,-12,13,12,13,13,-12,13,-12,13,12,13,-13,12,13,13,12,13,12,13,13,12,-13,12,13,12,13,-13,-12,13,12,13,12,13,12,-13,-12,13,12,13,12,13,13,12,13,12,13,12,13,12,13,13,12,13,12,-13,12,-13,12,13,12,13,12,13,12,13,-12,13,12,13,13,-12,13,12,13,12,13,12,13,-12,13,12,13,12,-13,12,13,12,13,12,13,12,13,13,-12,13,12,13,-12,13,-12,13,-12,-13,12,12,-13,12,13,12,13,-12,13,12,-13,12,13,12,13,13,12,13,-12,13,12,-12,13,12,13,12,13,12,-13,12,-13,-12,12,-13,12,13,-12,13,12,-12,13,12,-13,12,13,12,13,12,13,12,-12,13,12,13,-12,-12,13,12,-13,12,13,12,-12,-13,12,-13,-12,13,-12,12,-13,-12,13,-12,-13,12,-12,13,12,13,12,13,12,12,13,12,13,12,13,-12,-13,12,13,12,13,13,12,13,-12,13,-12,13,12,-13,13,12,13,13,-12,13,13,-12,13,13,12,13,12,13,13,12,13,13,-12,13,-13,-12,13,-12,13,13,12,13,12,-13,13,-12,-13,13,12,13,13,-12,13,-13,-12,13,13,13,12,13,13,13,12,13,-13,-13,13,12,13,13,13,12,13,13,-13,13,12,13,13,13,13,13,12,13,13,13,13,13,-12,13,13,13,13,13,13,13,13,13,13,12,13,13,13,13,13,13,13,13,13,-13,-13,13,-13,12,13,13,-13,13,-13,13,13,13,13,13,13,13,13,13,13,13,-13,13,14,13,13,13,-13,13,-13,13,14,13,13,13,-13,13,13,-14,13,13,13,13,14,13,13,13,13,14,13,13,-13,14,13,-13,13,14,13,13,-13,14,13,13,14,13,13,14,13,-13,14,13,13,14,13,14,13,13,-14,-13,13,-14,13,14,-13,-14,13,13,-14,13,-14,13,14,-13,-14,13,14,-13,14,-13,-13,14,-13,-14,14,13,-14,-13,14,13,-14,13,-14,13,14,-14,13,14,-14,13,14,13,14,14,13,14,14,13,14,14,13,14,-14,13,14,14,14,13,14,14,14,13,14,14,13,14,14,14,-13,14,14,14,14,-13,14,14,14,-13,-14,14,-14,14,14,-14,-13,14,14,14,14,13,14,-14,14,14,14,14,14,14,14,13,14,14,14,14,14,14,14,14,14,14,-14,13,15,14,13,14,14,-14,14,14,14,14,14,-14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,-14,14,14,14,14,14,14,14,15,14,14,14,14,14,14,14,14,14,14,14,14,15,14,14,14,14,-14,-14,14,14,14,14,14,15,-14,14,14,14,14,14,14,15,14,14,14,14,14,15,14,14,14,14,14,14,15,-14,14,14,14,15,14,14,14,14,15,14,14,14,14,15,14,-14,-14,15,-14,-14,-15,14,-14,14,15,14,-14,-14,14,15,-14,14,-15,-14,14,14,15,14,14,-14,15,14,14,-15,-14,14,15,14,-14,14,15,-14,14,14,-15,14,14,15,-14,14,15,-14,-14,14,14,15,-14,14,15,-14,14,15,-14,15,14,14,-14,15,14,14,14,15,14,-14,15,14,14,14,15,14,14,15,-14,14,-15,14,14,15,14,-15,14,14,15,-14,-14,14,15,14,-14,15,14,-15,-14,15,-14,-14,15,-14,-14,14,14,15,-14,14,-15,-14,-14,15,-14,-15,14,-14,15,14,14,15,14,14,15,-14,14,15,14,14,15,14,-14,15,14,14,15,14,14,-15,14,14,-15,14,-15,14,14,15,14,15,-14,-14,15,14,15,14,14,15,14,14,15,14,-15,14,15,14,-15,14,14,15,14,15,14,14,15,-14,15,14,15,14,-15,14,14,15,-14,15,-14,-15,14,15,-14,-15,14,15,14,15,14,-14,-15,14,15,15,14,15,-14,15,-14,15,14,15,14,-15,-14,15,14,15,14,-15,15,14,15,14,-15,14,15,14,15,14,-15,15,14,15,14,15,14,15,14,-15,15,14,15,14,-15,14,15,14,-15,15,-14,15,14,15,15,14,15,15,-14,15,14,15,15,15,14,15,15,14,15,15,-14,15,15,15,15,-14,15,15,15,-15,15,15,15,15,15,-15,14,16,14,-15,15,-15,15,-14,15,15,14,-15,15,15,-15,14,15,15,15,-15,14,15,15,15,-14,15,15,-15,15,15,-15,14,-15,15,15,15,14,15,-15,-15,15,-14,15,15,15,15,15,14,15,15,15,15,15,14,15,15,15,15,15,15,14,-15,-15,15,15,15,14,15,15,15,15,15,14,15,-15,-15,15,-15,15,15,15,15,15,14,15,15,-15,15,15,15,14,15,15,15,-15,15,15,15,14,15,-15,-15,15,15,15,15,15,15,15,15,15,14,15,15,-15,15,-15,15,15,15,-14,15,15,15,15,15,14,15,15,15,-15,15,15,15,15,15,14,15,-15,15,15,15,15,14,15,15,15,-15,-14,-15,15,15,15,-15,15,14,15,15,15,-14,15,15,15,-15,15,15,15,-15,14,15,15,-15,-15,-14,15,-15,15,-14,15,-15,15,15,15,14,15,15,15,-15,14,15,15,-15,15,15,14,15,-15,15,-15,15,-14,15,15,15,14,15,15,15,-15,14,15,15,15,15,15,15,14,15,15,15,15,15,14,15,15,15,15,14,15,15,15,15,15,14,15,15,15,15,14,15,15,15,15,15,14,15,15,15,15,15,-15,-14,15,15,15,15,15,-15,-15,15,-14,15,15,15,15,15,15,15,15,15,15,15,-15,-15,-15,15,15,15,15,15,15,15,15,-15,15,15,15,15,15,-16,15,15,15,15,15,16,15,15,-15,16,15,15,16,15,-15,16,-15,-15,16,15,-16,-15,15,16,15,-16,15,-15,16,15,16,-15,16,-15,16,-16,15,16,-16,15,16,16,-16,-15,-16,16,16,-15,-16,-16,-16,16,16,-16,15,16,16,16,16,-16,16,16,17,-16,-16,-16,17,16,-16,-17,16,-17,16,17,16,17,-16,-17,17,-17,-17,-18,-17,-18,-18,-18,-18,19,-19,-19,20,-19,21029,19,-19,-19,-19,-19,-18,-18,-18,-18,-18,-17,-18,17,-17,-17,-17,-17,-17,16,-17,-17,-16,-16,-17,16,-16,-16,-17,-16,16,-16,-15,-16,-16,15,-16,16,-15,-15,16,-15,-15,15,15,-15,-15,-15,14,-15,-15,14,-15,-14,14,15,-14,-14,14,14,-14,-14,14,14,-14,14,13,14,14,-14,14,13,14,14,13,14,-14,14,14,-13,14,14,14,14,-14,13,14,14,14,14,-14,14,14,14,-14,14,14,-15,14,14,14,14,-15,14,14,14,15,-14,14,15,-14,14,15,14,-15,14,15,14,14,15,14,-15,15,14,15,-14,15,15,-15,14,-15,15,15,-15,15,15,-15,15,15,15,-15,15,-15,15,14,-15,14,-15,-14,-14,15,-14,-14,13,-14,-14,13,-14,-13,-14,13,-13,-13,13,-14,13,-13,13,13,-12,-13,13,13,-13,13,13,-12,13,13,13,12,13,13,-12,13,12,-13,-13,12,-12,13,-12,-13,12,-12,-12,13,-12,12,-12,-12,12,-12,12,-12,-12,11,-12,12,-12,12,12,-11,12,12,12,-11,-12,12,-11,12,12,11,12,-12,11,12,11,-12,-11,12,-11,12,-11,12,11,-11,12,11,12,-11,11,12,-11,12,-11,11,-12,11,12,11,12,-11,12,11,12,11,-12,11,12,11,-11,12,11,12,11,-11,12,11,-11,12,-11,11,-11,12,-11,11,11,-11,11,12,11,-11,11,11,11,11,-11,12,11,11,-11,11,-11,-11,11,-11,11,12,11,-11,11,-11,-11,11,-11,11,-11,12,11,11,11,-11,11,-11,11,-12,11,11,11,11,-12,11,-11,11,-12,11,11,-11,12,11,11,-11,12,-11,11,11,12,11,11,12,11,11,-11,-12,11,-11,12,11,11,12,11,11,-11,12,-11,11,12,11,11,-12,11,-11,12,-11,11,-12,11,11,12,11,11,12,-11,11,12,11,11,12,11,11,-12,11,-12,11,-11,12,11,11,12,11,12,11,11,-12,-11,12,11,11,12,11,11,-12,11,-12,11,-12,11,11,-12,11,-12,11,12,12,-11,12,11,-12,12,-11,-12,11,-12,12,-11,12,-11,-12,11,12,12,-11,12,-11,12,11,-12,11,12,-11,11,-12,11,-12,11,12,11,12,11,11,-12,11,12,11,12,-11,12,11,12,-12,11,12,-11,12,-12,-11,12,-12,11,12,12,-12,11,12,-12,12,11,12,12,-12,12,-11,12,12,-12,11,12,12,-12,11,12,-11,12,-12,11,12,-11,12,-11,12,-11,12,11,12,11,-12,11,11,12,11,12,11,12,11,-12,11,12,11,12,-11,12,11,12,11,-12,11,12,11,12,12,11,-12,11,-12,-11,12,12,11,-12,-11,12,-12,11,-12,12,-11,-12,12,-11,12,12,11,12,-11,12,-12,11,-12,11,12,12,11,-12,-11,12,-11,12,-12,11,12,11,12,11,12,11,12,12,11,12,11,12,12,-11,12,12,11,-12,11,12,12,12,-11,12,12,-11,12,-12,12,12,-11,12,-12,12,-12,11,-12,-12,12,-11,12,12,12,11,-12,12,-12,-11,12,12,12,11,12,12,12,11,-12,12,-11,-12,12,12,11,12,12,11,12,12,-11,12,-12,-11,12,-12,11,-12,-12,12,11,12,12,-11,12,-12,12,-11,12,12,-12,11,-12,12,12,12,11,12,12,-12,-12,12,-11,12,-12,-12,12,11,12,12,12,-12,-12,11,12,12,12,12,11,12,12,12,12,12,11,12,12,-12,12,-11,12,12,12,12,-11,12,12,12,-11,-12,12,-12,12,12,-11,12,-12,12,-12,-12,13,-12,12,-12,12,13,-12,-12,13,-12,12,-13,-12,13,-13,12,13,-12,13,-12,13,12,13,-12,13,-12,12,-13,-12,12,12,13,-12,12,12,-12,12,-12,12,12,-12,12,12,12,12,12,12,12,-13,12,-12,-12,12,-12,13,-12,-12,12,13,12,-13,-12,12,-13,-13,12,-13,12,13,-13,12,13,-13,12,13,13,13,12,13,13,13,12,13,13,12,13,13,13,12,13,13,13,12,13,13,12,13,-13,13,-12,13,13,-13,13,12,13,13,-13,13,13,13,-13,13,13,13,13,-13,13,13,13,13,14,-13,-13,13,13,-13,14,13,13,-13,-13,13,14,13,13,-13,-13,14,-13,13,13,-13,13,13,13,13,13,13,14,13,-13,-13,13,13,-14,13,13,13,14,-13,13,13,14,13,13,14,-13,14,-13,-13,14,-13,-13,14,13,13,14,-13,-14,13,-13,14,13,-14,-13,14,13,-13,14,-13,13,14,-13,-14,13,13,-14,13,-14,13,13,-14,-13,14,13,-13,14,-13,14,13,-13,-14,13,14,-13,14,14,-13,14,13,-14,14,13,-14,14,14,14,13,14,14,-14,14,14,13,14,14,14,14,14,-14,14,14,14,14,14,14,14,14,14,-14,14,14,14,14,14,14,14,14,14,14,15,14,14,-14,-14,14,-14,-14,-14,14,-14,-15,14,14,14,14,14,14,-14,14,15,-14,14,-14,-14,-14,14,14,14,14,-15,-14,-14,14,14,14,14,-14,-14,15,14,14,14,14,14,14,14,15,14,14,14,14,14,15,14,14,-14,14,15,-14,15,-14,14,-15,14,15,14,-15,14,-15,-14,15,14,14,15,14,15,-14,14,15,14,14,14,-15,-14,14,-15,14,14,14,15,-14,14,15,14,-15,14,14,15,14,15,14,15,14,15,-14,15,14,-15,-15,14,15,15,-14,15,15,-15,15,14,-15,-15,-15,15,14,-15,14,15,-15,-14,-14,15,14,-15,14,14,-14,15,14,14,14,15,14,-14,15,14,14,-15,14,15,-14,15,14,-15,15,14,15,-15,14,15,15,14,15,15,14,15,15,14,15,15,14,15,15,14,-15,15,-15,-14,15,15,14,15,15,15,14,15,15,15,14,15,15,15,14,15,15,15,-15,-14,15,15,15,14,15,-15,14,15,15,-14,15,14,15,14,-15,14,15,14,15,14,-15,-14,15,14,15,14,15,14,-15,14,15,15,14,15,-15,14,15,15,14,-15,15,15,14,15,15,15,-15,-14,-15,15,-15,-14,15,15,-15,-15,15,14,15,15,15,15,15,14,15,15,15,15,15,15,-14,-15,15,15,15,15,15,14,-15,15,15,14,15,15,-14,15,15,14,15,15,-14,15,15,-15,15,14,-16,-15,15,15,-15,15,15,15,15,15,16,15,15,15,-15,15,-15,-15,15,15,15,15,-15,15,-15,-15,15,15,15,15,16,15,15,15,15,15,15,15,15,-16,15,15,15,15,16,15,-15,15,16,-15,16,-15,-16,15,15,-16,16,15,-16,16,-15,-16,16,16,-15,16,16,15,-16,-16,15,16,-15,16,-15,15,16,-15,15,16,15,-15,-15,-15,16,-15,15,16,15,15,-16,15,15,16,-15,-16,15,16,15,-16,16,15,16,-15,16,16,-15,16,16,15,16,16,-16,-15,-16,16,15,16,15,16,-16,16,-15,-16,-16,16,16,-16,-16,-16,-17,16,-16,-17,-16,-17,16,-17,16,16,-17,16,16,17,-16,-16,-16,16,17,-16,16,16,-16,16,-17,-16,16,-17,16,-17,-17,16,-17,-17,16,17,-17,17,-16,17,17,-17,-17,-17,-17,-17,-18,-17,18,-17,-18,-18,18,-18,18,17,-18,18,17,-18,-18,-17,-18,-17,-17,18,17,17,18,17,17,-18,-17,18,-17,-18,-18,-18,-18,-18,-18,-19,-18,19,-19,18,19,18,-19,19,18,19,19,18,-19,19,-19,-19,-18,19,19,19,19,19,-18,19,19,19,18,19,-19,19,19,-19,19,19,-19,19,19,20,-19,-19,-19,20,-19,40,19,20,19,20,19,40,19,20,19,19,20,19,20,19,20,19,20,19,40,19,20,19,20,-19,40,-19,100,-19,21,19,822,-19,120,19,40,19,20,19,20,-19,60,19,796,-19,20,-19,20,-19,-19,-19,-18,-19,-19,-18,-19,18,-19,-19,-19,-19,307,-19,20,-19,-19,-19,-18,-19,-19,18,-19,19,-19,-19,-19,20,-19,201,-19,20,-19,-19,-19,-19,-19,-19,-18,19,18,19,-19,-19,-19,-19,19,-19,20,-19,20,-19,40,19,40,-19,20,-19,-19,-19,-19,-19,-19,-19,-19,19,19,18,19,19,-19,20,19,19,-19,-19,20,19,-19,20,-19,19,20,-19,19,20,-19,19,-19,-19,-19,20,-19,19,-19,19,-19,-19,20,-19,-19,20,-19,20,-19,20,-19,40,-19,40,19,60,19,60,19,80,19,100,19,13949]
+    </script>
+    <script>
+      const data = JSON.parse(document.getElementById("trace-data").textContent);
+const $ = (id) => document.getElementById(id),
+  rows = data.packets;
+const fmt = (x) => x.toLocaleString("en-US"),
+  deg = (x) => (x < 0 ? "−" : "") + ((Math.abs(x) * 3) / 256).toFixed(2) + "°";
+let test = false,
+  timer = null,
+  ex = 0;
+const set = (k, s) => ($(k).textContent = s);
+function plot() {
+  const mode = test ? ["active", "held"] : ["recorded", "simulated"];
+  const g = $("chart"),
+    w = g.clientWidth,
+    h = g.clientHeight,
+    L = 32,
+    R = w - 12,
+    T = 15,
+    B = h - 31;
+  const i = +$("frame").value,
+    r = rows[i],
+    x = (j) => L + (rows[j].ms / 206) * (R - L),
+    diff = (j, k) => rows[j][k] - rows[0][k],
+    y = (j, k) => T - (diff(j, k) * (3 / 256) * (B - T)) / 8;
+  const line = (x, y, X, Y, c) =>
+    '<line x1="' + x + '" x2="' + X + '" y1="' + y + '" y2="' + Y + '" stroke="' + c + '"/>';
+  const text = (x, y, s, a = "end") =>
+    '<text x="' +
+    x +
+    '" y="' +
+    y +
+    '" text-anchor="' +
+    a +
+    '" font-size="12" font-family="Consolas,monospace" fill="#bfd6cb">' +
+    s +
+    "</text>";
+  g.setAttribute("viewBox", [0, 0, w, h].join(" "));
+  let html = "";
+  for (let n = 0; n <= 8; n += 2) {
+    const yy = T + (n * (B - T)) / 8;
+    html += line(L, yy, R, yy, "#33534e") + text(L - 8, yy + 4, (n ? "−" : "") + n);
+  }
+  for (let t of w < 460 ? [0, 100, 206] : [0, 40, 80, 120, 160, 206]) {
+    const xx = L + (t / 206) * (R - L);
+    html += text(xx, h - 6, t + " ms", t === 0 ? "start" : t === 206 ? "end" : "middle");
+  }
+  for (const [q, k] of mode.entries()) {
+    const d =
+      "M" +
+      x(0) +
+      " " +
+      y(0, k) +
+      rows
+        .slice(1)
+        .map((_, i) => "H" + x(i + 1) + "V" + y(i + 1, k))
+        .join("");
+    const c = q ? "#8cdec4" : "#ff9866";
+    html +=
+      '<path d="' +
+      d +
+      '" fill="none" stroke="' +
+      c +
+      '" stroke-width="3" stroke-linejoin="round" ' +
+      (q ? 'stroke-dasharray="7 5"' : "") +
+      "/>";
+  }
+  html += line(x(i), T - 6, x(i), B, "#c4d6cc");
+  for (const [q, k] of mode.entries()) {
+    html +=
+      '<circle cx="' +
+      x(i) +
+      '" cy="' +
+      y(i, k) +
+      '" r="' +
+      (q ? 4.5 : 7) +
+      '" fill="' +
+      (q ? "#8cdec4" : "#ff9866") +
+      '" stroke="#102d2b" stroke-width="1.75"/>';
+  }
+  g.innerHTML = html;
+  set("stamp", i + 1 + " / 28 · " + r.ms + " ms");
+  $("frame").setAttribute("aria-valuetext", $("stamp").textContent);
+  set("delta", deg(diff(i, mode[0])));
+  set("second", deg(diff(i, mode[1])));
+  set("fuel", fmt(test ? Math.min(r.test_converted, 4087) : r.fuel));
+  set("load", fmt(test ? r.test_load : r.load));
+  set("correction", fmt(test ? r.held_correction : r.correction));
+  set(
+    "age",
+    test
+      ? "Active correction at this packet was " + fmt(r.test_correction) + "."
+      : r.load_age
+      ? "Timing used an earlier load selection than fuel."
+      : "Fuel and timing used the same load selection."
+  );
+  $("prev").disabled = i === 0;
+  $("next").disabled = i === 27;
+}
+function stop() {
+  clearInterval(timer);
+  timer = null;
+  set("play", "▶");
+  $("play").setAttribute("aria-label", "Play the packet sequence");
+}
+function go(i) {
+  $("frame").value = i;
+  plot();
+}
+function mode(flag) {
+  stop();
+  test = flag;
+  $("drive").setAttribute("aria-pressed", String(!flag));
+  $("test").setAttribute("aria-pressed", String(flag));
+  set("key1", flag ? "Normal lookup" : "Truck recording");
+  set("key2", flag ? "Held correction" : "SW4 replay");
+  set("boxKey", flag ? "Normal lookup" : "Truck timing change");
+  set("other", flag ? "Held change" : "Replay change");
+  set("fuelLabel", flag ? "Model fuel" : "Recorded fuel");
+  set("corrLabel", flag ? "Held correction" : "Correction");
+  $("chartNote").innerHTML = flag
+    ? "<b>Separate control.</b> Both runs use the same constant speed and the same rising pedal input. Holding the table output fixed removes the 6.86° drop. The traces show simulated commands."
+    : "<b>What the truck recorded.</b> Timing fell 7.03° at constant commanded fuel. The model used earlier pump speeds and a synthetic pedal ramp. Its timing fell 6.82°, with 0.27° mean absolute error over 28 packets. The actual pedal history is unknown.";
+  plot();
+}
+$("drive").onclick = () => mode(false);
+$("test").onclick = () => mode(true);
+$("tryTest").onclick = () => {
+  go(27);
+  mode(true);
+};
+$("frame").oninput = () => {
+  stop();
+  plot();
+};
+for (const [id, step] of [
+  ["prev", -1],
+  ["next", 1],
+])
+  $(id).onclick = () => {
+    stop();
+    go(+$("frame").value + step);
+  };
+$("play").onclick = () => {
+  if (timer) {
+    stop();
+    return;
+  }
+  if (+$("frame").value === 27) go(0);
+  set("play", "Ⅱ");
+  $("play").setAttribute("aria-label", "Pause playback");
+  timer = setInterval(() => {
+    go(+$("frame").value + 1);
+    if (+$("frame").value === 27) stop();
+  }, 250);
+};
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) stop();
+});
+function point(e) {
+  const b = $("chart").getBoundingClientRect(),
+    t = ((e.clientX - b.left - 32) / (b.width - 44)) * 206;
+  stop();
+  go(rows.reduce((j, r, i) => (Math.abs(r.ms - t) < Math.abs(rows[j].ms - t) ? i : j), 0));
+}
+$("chart").onpointerdown = (e) => {
+  e.currentTarget.setPointerCapture(e.pointerId);
+  point(e);
+};
+$("chart").onpointermove = (e) => {
+  if (e.buttons === 1) point(e);
+};
+function show() {
+  const a = data.arrivals[ex],
+    p = +$("position").value,
+    delay = p >= a.blocked && p < a.resumed;
+  const latest = p >= a.threshold;
+  $("needle").style.left =
+    "clamp(0px, calc(" + (100 * p) / (a.positions - 1) + "% - 1px), 100% - 3px)";
+  set("completed", p + " complete");
+  set("output", fmt(latest ? a.new : a.old));
+  set("which", latest ? "Updated word" : "Previous word");
+  $("position").setAttribute(
+    "aria-valuetext",
+    p + " instructions complete, timing word " + (latest ? a.new : a.old)
+  );
+  set(
+    "detail",
+    delay
+      ? "The scheduler temporarily blocks this interrupt. The CPU accepts it after instruction " +
+          a.resumed +
+          " and reads the previous word."
+      : "The truck recorded " +
+          fmt(a.observed) +
+          " at packet " +
+          a.packet +
+          ". Its exact arrival position inside the processor is unknown."
+  );
+}
+function pick(i) {
+  ex = i;
+  const a = data.arrivals[ex],
+    w = (100 * a.threshold) / (a.positions - 1);
+  $("position").max = a.positions - 1;
+  $("position").value = a.threshold - 1;
+  $("leftBand").style.width = w + "%";
+  $("rightBand").style.width = 100 - w + "%";
+  set("leftBand", fmt(a.old));
+  set("rightBand", fmt(a.new));
+  set("extent", fmt(a.positions) + " positions");
+  for (const j of [0, 1]) $("case" + j).setAttribute("aria-pressed", String(i === j));
+  show();
+}
+$("case0").onclick = () => pick(0);
+$("case1").onclick = () => pick(1);
+$("position").oninput = show;
+for (const [id, v] of [
+  ["before", 590],
+  ["after", 591],
+  ["masked", 138],
+])
+  $(id).onclick = () => {
+    $("position").value = v;
+    show();
+  };
+// Build a causal prediction for every eligible return interval. Store its distance
+// to either boundary so that a margin change never re-fits the clock.
+function collect(values, period) {
+  const all = [],
+    errors = [],
+    row = new Float64Array(512),
+    col = new Float64Array(512);
+  let t = 0,
+    x = 0,
+    y = 0,
+    count = 0;
+  for (const v of values) {
+    if (v === 0) {
+      t = 0;
+      x = 0;
+      y = 0;
+      count = 0;
+      continue;
+    }
+    const dt = Math.abs(v);
+    if (dt <= 19) {
+      if (count >= 512) {
+        const age = (Math.atan2(y, x) * period) / (2 * Math.PI) - t;
+        const wait = ((age % period) + period) % period || period;
+        const distance = Math.min(wait - dt, period - wait);
+        all.push(distance);
+        if (v < 0) errors.push(distance);
+      }
+      if (v < 0) {
+        const idx = count % 512,
+          angle = (2 * Math.PI * (t + dt * 0.5)) / period;
+        if (count >= 512) {
+          x -= row[idx];
+          y -= col[idx];
+        }
+        row[idx] = Math.cos(angle);
+        col[idx] = Math.sin(angle);
+        x += row[idx];
+        y += col[idx];
+        count++;
+      }
+    }
+    t += dt;
+  }
+  return { all, errors };
+}
+const intervals = JSON.parse(document.getElementById("change-data").textContent);
+const series = {
+  measured: collect(intervals, 1000 / 50.131351),
+  control: collect(intervals, 19.968),
+};
+function score() {
+  const margin = +$("margin").value / 100;
+  set("mvalue", margin.toFixed(2) + " ms");
+  $("margin").setAttribute("aria-valuetext", margin.toFixed(2) + " milliseconds");
+  for (const [key, s] of Object.entries(series)) {
+    const total = s.all.filter((d) => d > margin).length,
+      errors = s.errors.filter((d) => d > margin).length;
+    const ratio = (100 * errors) / total;
+    set(
+      key + "Score",
+      fmt(errors) + " wrong / " + fmt(total) + " predicted holds · " + ratio.toFixed(2) + "%"
+    );
+    $(key + "Rate").style.width = ratio + "%";
+    if (key === "measured")
+      set(
+        "coverage",
+        "The measured period yields hold predictions for " +
+          ((100 * total) / s.all.length).toFixed(1) +
+          "% of " +
+          fmt(s.all.length) +
+          " eligible intervals. Bars show the share of those predictions that were wrong."
+      );
+  }
+}
+$("margin").oninput = score;
+score();
+mode(false);
+pick(0);
+new ResizeObserver(plot).observe($("chart"));
+
+function packetCsv(packets) {
+  // The held and normal correction trials form a separate, constant-speed pair.
+  const fields = [
+    ["elapsed_ms", "ms"],
+    ["recorded_fuel_word", "fuel"],
+    ["recorded_timing_word", "recorded"],
+    ["replay_timing_word", "simulated"],
+    ["replay_load", "load"],
+    ["replay_correction", "correction"],
+    ["constant_speed_normal_word", "active"],
+    ["constant_speed_held_word", "held"],
+  ];
+  return [
+    ["packet", ...fields.map(([heading]) => heading)].join(","),
+    ...packets.map((r, i) => [i + 1, ...fields.map(([, key]) => r[key])].join(",")),
+    "",
+  ].join("\r\n");
+}
+
+$("exportTrace").onclick = () => {
+  const data = new Blob([packetCsv(rows)], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(data);
+  const link = document.createElement("a");
+  link.download = "cm551-206ms.csv";
+  link.href = url;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
+
+    </script>
+  </body>
+</html>

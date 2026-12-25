@@ -1,0 +1,94 @@
+{
+  "synthetic": true,
+  "input": 100,
+  "cases": {
+    "open": [
+      {
+        "request": 0,
+        "served": 0,
+        "sampled": 42,
+        "final": 93
+      },
+      {
+        "request": 1,
+        "served": 1,
+        "sampled": 42,
+        "final": 93
+      },
+      {
+        "request": 2,
+        "served": 2,
+        "sampled": 42,
+        "final": 93
+      },
+      {
+        "request": 3,
+        "served": 3,
+        "sampled": 42,
+        "final": 93
+      },
+      {
+        "request": 4,
+        "served": 4,
+        "sampled": 93,
+        "final": 93
+      },
+      {
+        "request": 5,
+        "served": 5,
+        "sampled": 93,
+        "final": 93
+      },
+      {
+        "request": 6,
+        "served": 6,
+        "sampled": 93,
+        "final": 93
+      }
+    ],
+    "masked": [
+      {
+        "request": 0,
+        "served": 0,
+        "sampled": 42,
+        "final": 93
+      },
+      {
+        "request": 1,
+        "served": 1,
+        "sampled": 42,
+        "final": 93
+      },
+      {
+        "request": 2,
+        "served": 2,
+        "sampled": 42,
+        "final": 93
+      },
+      {
+        "request": 3,
+        "served": 5,
+        "sampled": 93,
+        "final": 93
+      },
+      {
+        "request": 4,
+        "served": 5,
+        "sampled": 93,
+        "final": 93
+      },
+      {
+        "request": 5,
+        "served": 5,
+        "sampled": 93,
+        "final": 93
+      },
+      {
+        "request": 6,
+        "served": 6,
+        "sampled": 93,
+        "final": 93
+      }
+    ]
+  }
+}
